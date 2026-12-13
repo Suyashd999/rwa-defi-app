@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { useAccount, useReadContracts } from "wagmi";
+import { useAccount, useBlock, useReadContracts } from "wagmi";
 import type { Address, Hex } from "viem";
 
 import {
@@ -44,6 +44,10 @@ export function useKyc(): UseKyc {
   const { address } = useAccount();
   const { deployment, isSupported } = useDeployment();
 
+  // Expiry is judged against chain time (anvil time can be warped), not the browser clock.
+  const { data: block } = useBlock({ chainId: deployment.chainId, watch: true, query: { enabled: isSupported } });
+  const chainNow = block?.timestamp;
+
   const q = useReadContracts({
     contracts: address
       ? [
@@ -62,16 +66,15 @@ export function useKyc(): UseKyc {
     const ok = pick<boolean>(d, 1);
     if (!id || ok === undefined) return undefined;
     const expiresAt = BigInt(id[2]);
-    const now = BigInt(Math.floor(Date.now() / 1000));
     return {
       isVerified: ok,
       verifiedFlag: id[0],
       isSystem: id[1],
       expiresAt,
-      isExpired: id[0] && !id[1] && expiresAt < now,
+      isExpired: chainNow !== undefined && id[0] && !id[1] && expiresAt < chainNow,
       claimHash: id[3],
     };
-  }, [address, q.data]);
+  }, [address, q.data, chainNow]);
 
   return { kyc, isLoading: !!address && isSupported && q.isLoading, refetch: () => void q.refetch() };
 }
@@ -145,6 +148,7 @@ export function useVaultStats(): UseVaultStats {
 
 export type AssetAccount = {
   key: AssetKey;
+  /** The asset TOKEN contract address (RWAAssetToken), NOT the user's wallet address. */
   address: Address;
   /** wallet balance, 18dp */
   walletBalance: bigint;

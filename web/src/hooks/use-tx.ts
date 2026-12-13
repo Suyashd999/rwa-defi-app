@@ -5,7 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { erc20Abi } from "viem";
 import type { Abi, Address, ContractFunctionArgs, ContractFunctionName, Hex, TransactionReceipt } from "viem";
-import { useAccount, useConfig, useWriteContract } from "wagmi";
+import { useAccount, useConfig, usePublicClient, useWriteContract } from "wagmi";
 import { readContract, waitForTransactionReceipt } from "wagmi/actions";
 
 import { useDeployment } from "@/hooks/use-deployment";
@@ -47,16 +47,32 @@ export function useTx(): UseTx {
   const config = useConfig();
   const queryClient = useQueryClient();
   const { writeContractAsync } = useWriteContract();
-  const { chainId: walletChainId } = useAccount();
+  const { address: account, chainId: walletChainId } = useAccount();
   const { chainId: deploymentChainId } = useDeployment();
   const [inFlight, setInFlight] = useState(0);
   const chainId = walletChainId ?? deploymentChainId;
+  const publicClient = usePublicClient({ chainId });
 
   const send = useCallback<UseTx["send"]>(
     async (req) => {
       const toastId = toast.loading(`${req.label}…`, { description: "Confirm in your wallet" });
       setInFlight((n) => n + 1);
       try {
+        // Estimate first: a reverting call is surfaced (decoded) without ever prompting the wallet,
+        // and the estimate gets headroom (2x on local anvil, 1.3x elsewhere) so state drift can't OOG it.
+        let gas: bigint | undefined;
+        if (publicClient) {
+          const estimate = await publicClient.estimateContractGas({
+            address: req.address,
+            abi: req.abi,
+            functionName: req.functionName,
+            args: req.args,
+            value: req.value,
+            account,
+          } as never);
+          gas = chainId === 31337 ? estimate * 2n : (estimate * 13n) / 10n;
+        }
+
         const hash = await writeContractAsync({
           address: req.address,
           abi: req.abi,
@@ -64,6 +80,7 @@ export function useTx(): UseTx {
           args: req.args,
           value: req.value,
           chainId,
+          gas,
         } as never);
 
         const url = explorerTxUrl(chainId, hash);
@@ -91,7 +108,7 @@ export function useTx(): UseTx {
         setInFlight((n) => n - 1);
       }
     },
-    [chainId, config, queryClient, writeContractAsync],
+    [account, chainId, config, publicClient, queryClient, writeContractAsync],
   );
 
   return { send, isPending: inFlight > 0 };

@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useSyncExternalStore } from "react";
 
+import { useRoles } from "@/hooks/use-roles";
 import { cn } from "@/lib/utils";
 
 export const NAV_ITEMS = [
@@ -13,11 +15,21 @@ export const NAV_ITEMS = [
   { href: "/admin", label: "Admin" },
 ] as const;
 
+const noopSubscribe = () => () => {};
+
+/** false during SSR/hydration, true afterwards (avoids a hydration mismatch for wallet-dependent UI). */
+function useMounted(): boolean {
+  return useSyncExternalStore(noopSubscribe, () => true, () => false);
+}
+
 export function Nav() {
   const pathname = usePathname();
+  const mounted = useMounted();
+  const { isAnyAdmin } = useRoles();
+  const items = NAV_ITEMS.filter((i) => i.href !== "/admin" || (mounted && isAnyAdmin));
   return (
     <nav aria-label="Primary" className="flex items-center gap-1 overflow-x-auto">
-      {NAV_ITEMS.map(({ href, label }) => {
+      {items.map(({ href, label }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);
         return (
           <Link
