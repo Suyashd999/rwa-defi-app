@@ -9,6 +9,7 @@ import { formatBps, formatDate, formatFixed, formatToken, formatUsdc } from "@/l
 
 import type { HoldingRow, PortfolioSummary } from "./compute";
 import { StalePrice } from "./metric";
+import { RedeemButton } from "./redeem-button";
 
 const NUM = "text-right tabular-nums";
 const DASH = <span className="text-muted-foreground">—</span>;
@@ -60,6 +61,9 @@ function AssetRow({ h }: { h: HoldingRow }) {
         <AssetStatusBadge status={info.status} />
       </TableCell>
       <TableCell className="whitespace-nowrap">{formatDate(info.maturity)}</TableCell>
+      <TableCell className="text-right">
+        <RedeemButton h={h} />
+      </TableCell>
     </TableRow>
   );
 }
@@ -81,6 +85,7 @@ function UsdcRow({ balance }: { balance: bigint }) {
         <Badge variant="secondary">Stablecoin</Badge>
       </TableCell>
       <TableCell>{DASH}</TableCell>
+      <TableCell />
     </TableRow>
   );
 }
@@ -115,6 +120,7 @@ export function HoldingsTable({ summary, loading }: { summary: PortfolioSummary;
                 <TableHead className="text-right">Face · discount</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Maturity</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -134,7 +140,7 @@ export function HoldingsTable({ summary, loading }: { summary: PortfolioSummary;
                   )}
                 </TableCell>
                 <TableCell className={`${NUM} font-semibold`}>{formatUsdc(holdingsTotal)}</TableCell>
-                <TableCell colSpan={3} />
+                <TableCell colSpan={4} />
               </TableRow>
             </TableFooter>
           </Table>
