@@ -1,0 +1,14 @@
+{
+  "name": "rwa-defi-e2e",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Playwright end-to-end walkthrough of the SPEC demo script through the real UI",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.58.2",
+    "@types/node": "^20",
+    "typescript": "^5"
+  }
+}
