@@ -15,3 +15,6 @@ node_modules/
 # local-chain forge broadcast logs
 contracts/broadcast/*/31337/
 contracts/broadcast/*/dry-run/
+
+# tasteskill local state
+web/.taste-skill/
