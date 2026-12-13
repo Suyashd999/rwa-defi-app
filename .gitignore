@@ -1,0 +1,17 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# local dev runtime (anvil pid/log)
+.dev/
+*.pid
+anvil.log
+
+# misc
+node_modules/
+.DS_Store
+
+# local-chain forge broadcast logs
+contracts/broadcast/*/31337/
+contracts/broadcast/*/dry-run/
