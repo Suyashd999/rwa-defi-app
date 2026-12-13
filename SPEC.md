@@ -538,6 +538,8 @@ contract DefiLendingVault is AccessControl, ReentrancyGuard {
         cash += used;
         if (paid > used) usdc.safeTransfer(user, paid - used);
         emit CollateralSettled(asset, user, paid, used);
+        // Redemption proceeds below the debt: write the remainder off (reserves first), never leave debt on zero collateral.
+        if (debtOf(asset, user) > 0) _absorbBadDebt(asset, user);
     }
 
     function _accrue() internal {

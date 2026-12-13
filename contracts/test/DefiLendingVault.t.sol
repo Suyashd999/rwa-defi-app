@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
+import {Vm} from "forge-std/Vm.sol";
 import {BaseTest} from "./BaseTest.sol";
 import {DefiLendingVault} from "../src/DefiLendingVault.sol";
 
@@ -489,6 +490,77 @@ contract DefiLendingVaultTest is BaseTest {
 
         vm.expectRevert(bytes("no collateral"));
         vault.settleCollateral(address(acme), A);
+    }
+
+    /// Interest compounds past the collateral's par value: shortfall is written off, reserves first.
+    function _settleUnderwater(uint256 seed) internal returns (uint256 paid, uint256 debt, uint256 reserves0) {
+        _lend(B, 5_000e6);
+        _borrow(A, 4_000e18, 2_500e6);
+        if (seed > 0) {
+            vm.prank(deployer);
+            vault.seedReserve(seed);
+        }
+        vm.warp(block.timestamp + 3650 days); // 7% base rate -> debt ~ 4,250 > 4,000 par
+        _fundAndSettle();
+        vault.sync(address(acme), A);
+        debt = _debt(A);
+        paid = 4_000e6;
+        assertGt(debt, paid);
+        reserves0 = vault.reserves();
+    }
+
+    function _settleAndReadBadDebt() internal returns (uint256 amount, uint256 covered) {
+        vm.recordLogs();
+        vault.settleCollateral(address(acme), A);
+        Vm.Log[] memory logs = vm.getRecordedLogs();
+        bool found;
+        for (uint256 i; i < logs.length; i++) {
+            if (logs[i].emitter == address(vault) && logs[i].topics[0] == DefiLendingVault.BadDebt.selector) {
+                assertEq(address(uint160(uint256(logs[i].topics[1]))), address(acme));
+                assertEq(address(uint160(uint256(logs[i].topics[2]))), A);
+                (amount, covered) = abi.decode(logs[i].data, (uint256, uint256));
+                found = true;
+            }
+        }
+        assertTrue(found, "BadDebt not emitted");
+    }
+
+    function test_settleCollateral_residualDebtWrittenOff_reservesCoverFirst() public {
+        (uint256 paid, uint256 debt, uint256 reserves0) = _settleUnderwater(1_000e6);
+        uint256 bad = debt - paid;
+        assertLt(bad, reserves0); // reserves fully cover
+        uint256 a0 = usdc.balanceOf(A);
+
+        (uint256 badEmitted, uint256 covered) = _settleAndReadBadDebt();
+        assertApproxEqAbs(badEmitted, bad, 2); // scaled-debt rounding
+        assertEq(covered, badEmitted); // reserves cover fully
+        bad = badEmitted;
+
+        assertEq(_debt(A), 0);
+        (, uint256 scaled,) = vault.positions(address(acme), A);
+        assertEq(scaled, 0);
+        assertEq(vault.totalScaledDebt(), 0);
+        assertEq(_collateral(A), 0);
+        assertEq(usdc.balanceOf(A), a0); // nothing left over for the borrower
+        assertEq(vault.reserves(), reserves0 - bad);
+        assertGe(vault.lenderAssets(), 5_000e6); // lenders untouched
+    }
+
+    function test_settleCollateral_residualDebtExceedingReservesHitsLenders() public {
+        (uint256 paid, uint256 debt, uint256 reserves0) = _settleUnderwater(0);
+        uint256 bad = debt - paid;
+        assertGt(bad, reserves0);
+        uint256 la0 = vault.lenderAssets();
+
+        (uint256 badEmitted, uint256 covered) = _settleAndReadBadDebt();
+        assertApproxEqAbs(badEmitted, bad, 2); // scaled-debt rounding
+        assertEq(covered, reserves0); // reserves exhausted first
+        bad = badEmitted;
+
+        assertEq(_debt(A), 0);
+        assertEq(vault.totalScaledDebt(), 0);
+        assertEq(vault.reserves(), 0);
+        assertApproxEqAbs(vault.lenderAssets(), la0 - (bad - reserves0), 2);
     }
 
     // ------------------------------------------------------------ interest & reserves
