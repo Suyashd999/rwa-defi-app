@@ -20,4 +20,4 @@ fs_permissions = [
 
 [rpc_endpoints]
 anvil = "http://127.0.0.1:8545"
-base_sepolia = "${BASE_SEPOLIA_RPC_URL}"
+base_sepolia = "${BASE_SEPOLIA_RPC}"
