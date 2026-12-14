@@ -4,8 +4,8 @@ import { useState } from "react";
 
 import { riskEngineAbi } from "@/abi";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/app/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useDeployment } from "@/hooks/use-deployment";
 import { useTx } from "@/hooks/use-tx";
 import { formatUsdc } from "@/lib/format";
@@ -89,23 +89,23 @@ export function RiskCard({ asset, roles, chain }: AssetCardProps) {
       id="risk"
       title="Risk config"
       description={`Edit the RiskEngine parameters for ${asset.symbol}. Changes apply to every loan and listing immediately.`}
-      roles={[{ label: "RISK_ADMIN", held: allowed }]}
+      roles={[{ label: "Risk admin", held: allowed }]}
       allowed={allowed}
       lockedReason="Requires RISK_ADMIN on the RiskEngine."
     >
       {showPresets && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" size="sm" variant="destructive" disabled={!allowed} onClick={() => presetPd("50")}>
-            Obligor downgrade: PD 50% (demo step 6)
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="button" size="sm" variant="secondary" disabled={!allowed} onClick={() => presetPd("50")}>
+            PD 50%
           </Button>
-          <Button type="button" size="sm" variant="outline" disabled={!allowed} onClick={() => presetPd("2")}>
+          <Button type="button" size="sm" variant="secondary" disabled={!allowed} onClick={() => presetPd("2")}>
             Restore PD 2%
           </Button>
-          <span className="text-xs text-muted-foreground">Presets fill the form; review, then Apply.</span>
+          <span className="type-helper">Demo step 6: obligor downgrade. Presets fill the form; review, then Apply.</span>
         </div>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         {PERCENT_FIELDS.map((f) => (
           <RiskInput
             key={f}
@@ -114,6 +114,7 @@ export function RiskCard({ asset, roles, chain }: AssetCardProps) {
             suffix="%"
             error={fieldErrors[f]}
             dirty={edits[f] !== undefined && edits[f] !== configToDraftText(cfg)[f]}
+            current={configToDraftText(cfg)[f]}
             disabled={!allowed}
             onChange={setField}
           />
@@ -124,11 +125,12 @@ export function RiskCard({ asset, roles, chain }: AssetCardProps) {
           suffix="sec"
           error={fieldErrors.maxPriceAge}
           dirty={edits.maxPriceAge !== undefined && edits.maxPriceAge !== configToDraftText(cfg).maxPriceAge}
+          current={configToDraftText(cfg).maxPriceAge}
           disabled={!allowed}
           onChange={setField}
         />
       </div>
-      <p className="text-xs text-muted-foreground">
+      <p className="type-helper">
         {isCashFlow
           ? "Cash-flow asset: max price age is unused. Fair value = face × (1 − PD × LGD) / (1 + r × t/365)."
           : "Commodity: PD, LGD and discount rate are unused; fair value is the pushed spot price."}
@@ -155,7 +157,7 @@ export function RiskCard({ asset, roles, chain }: AssetCardProps) {
         ) : (
           <KV label="Fair value after change" value="unchanged (spot price)" />
         )}
-        <p className="pt-1 text-xs text-muted-foreground">
+        <p className="pt-3 text-sm text-foreground">
           Preview uses the same formula as RiskEngine.fairValue at the estimated next-block time.
         </p>
       </PreviewBox>
@@ -164,11 +166,11 @@ export function RiskCard({ asset, roles, chain }: AssetCardProps) {
         <Warn>Lower fair value shrinks collateral value: open loans may become liquidatable.</Warn>
       )}
 
-      <div className="flex flex-wrap items-start gap-2">
+      <div className="flex flex-wrap items-start gap-3">
         <ActionButton onClick={apply} reason={reason} pending={isPending}>
           Apply config
         </ActionButton>
-        <Button type="button" variant="ghost" disabled={!allowed || Object.keys(edits).length === 0} onClick={() => setEdits({})}>
+        <Button type="button" variant="secondary" disabled={!allowed || Object.keys(edits).length === 0} onClick={() => setEdits({})}>
           Reset form
         </Button>
       </div>
@@ -182,6 +184,7 @@ function RiskInput({
   suffix,
   error,
   dirty,
+  current,
   disabled,
   onChange,
 }: {
@@ -190,29 +193,29 @@ function RiskInput({
   suffix: string;
   error?: string;
   dirty: boolean;
+  /** the on-chain value as input text, shown when the field was edited */
+  current: string;
   disabled: boolean;
   onChange: (f: RiskField, v: string) => void;
 }) {
-  const id = `risk-${field}`;
   return (
-    <div className="space-y-1.5">
-      <Label htmlFor={id}>{RISK_FIELD_LABELS[field]}</Label>
-      <div className="relative">
-        <Input
-          id={id}
-          inputMode="decimal"
-          autoComplete="off"
-          value={value}
-          disabled={disabled}
-          aria-invalid={error ? true : undefined}
-          className={cn("pr-10 tabular-nums", dirty && "border-amber-500/60")}
-          onChange={(e) => onChange(field, e.target.value)}
-        />
-        <span className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-xs text-muted-foreground">
-          {suffix}
-        </span>
-      </div>
-      {error && <p className="text-xs text-red-400">{error}</p>}
-    </div>
+    <Field label={RISK_FIELD_LABELS[field]} error={error} helper={dirty ? `Changed from ${current} ${suffix}` : undefined}>
+      {(p) => (
+        <div className="relative">
+          <Input
+            {...p}
+            inputMode="decimal"
+            autoComplete="off"
+            value={value}
+            disabled={disabled}
+            className={cn("pr-12 tabular-nums", dirty && "border-primary")}
+            onChange={(e) => onChange(field, e.target.value)}
+          />
+          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted-foreground">
+            {suffix}
+          </span>
+        </div>
+      )}
+    </Field>
   );
 }

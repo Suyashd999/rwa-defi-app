@@ -74,8 +74,8 @@ export function GoldPriceCard({
       title="Gold price feed"
       description="Push the GOLD-1G spot price (USDC per gram). Commodity fair value reverts when the last push is older than max price age."
       roles={[
-        { label: "PRICE_FEEDER", held: roles.priceFeeder },
-        { label: "RISK_ADMIN (no ±20% guard)", held: roles.riskAdmin },
+        { label: "Price feeder", held: roles.priceFeeder },
+        { label: "Risk admin", held: roles.riskAdmin },
       ]}
       allowed={allowed}
       lockedReason={
@@ -92,11 +92,11 @@ export function GoldPriceCard({
           label="Status"
           value={
             neverPushed ? (
-              <Badge variant="destructive">No price</Badge>
+              <Badge variant="danger">No price</Badge>
             ) : stale ? (
-              <Badge variant="destructive">Stale · {formatDuration(age - maxAge)} past limit</Badge>
+              <Badge variant="danger">Stale · {formatDuration(age - maxAge)} past limit</Badge>
             ) : (
-              <Badge className="bg-emerald-500/15 text-emerald-400">Fresh · {formatDuration(maxAge - age)} left</Badge>
+              <Badge variant="success">Fresh · {formatDuration(maxAge - age)} left</Badge>
             )
           }
         />
@@ -113,8 +113,9 @@ export function GoldPriceCard({
         symbol="USDC"
         disabled={!allowed}
       />
+      <p className="type-helper">A Risk admin can push moves beyond the ±{Number(MAX_MOVE_BPS) / 100}% guard.</p>
       {move && (
-        <p className="text-xs text-muted-foreground">
+        <p className="type-helper">
           Move vs current: {move.negative ? "−" : "+"}
           {(Number(move.diffBps) / 100).toFixed(2)}%
           {roles.riskAdmin ? " (RISK_ADMIN: guard bypassed)" : ""}
@@ -127,12 +128,12 @@ export function GoldPriceCard({
         </Warn>
       )}
 
-      <div className="flex flex-wrap items-start gap-2">
+      <div className="flex flex-wrap items-start gap-3">
         <ActionButton onClick={submit} reason={reason} pending={isPending}>
           Set price
         </ActionButton>
         <ActionButton
-          variant="outline"
+          variant="secondary"
           onClick={() => void push(spot, "Refresh GOLD price (same value)")}
           reason={spot === 0n ? "No existing price to refresh." : false}
           pending={isPending}

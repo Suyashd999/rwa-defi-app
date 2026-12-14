@@ -1,15 +1,32 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Lock } from "lucide-react";
+import { Check, Lock, X } from "lucide-react";
 
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Notice } from "@/components/app/notice";
+import { Panel } from "@/components/app/panel";
+import { FormPanel } from "@/components/app/form-panel";
+import { KeyValue } from "@/components/app/key-value";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 export type RoleReq = { label: string; held: boolean };
+
+/** Top-right chips: which role a card needs and whether the connected wallet holds it (icon plus text, never colour alone). */
+function RoleChips({ roles }: { roles: RoleReq[] }) {
+  return (
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      {roles.map((r) => (
+        <Badge key={r.label} variant={r.held ? "success" : "neutral"}>
+          {r.held ? <Check aria-hidden /> : <X aria-hidden />}
+          {r.label}
+          <span className="sr-only">{r.held ? " (you hold this role)" : " (you lack this role)"}</span>
+        </Badge>
+      ))}
+    </div>
+  );
+}
 
 /** Card shell for one admin section: shows the role it needs and locks its controls with a reason. */
 export function AdminCard({
@@ -26,7 +43,7 @@ export function AdminCard({
   id: string;
   title: string;
   description: ReactNode;
-  /** roles shown as badges (green when held by the connected wallet) */
+  /** roles shown as chips (success when held by the connected wallet) */
   roles: RoleReq[];
   allowed: boolean;
   /** shown when !allowed */
@@ -35,40 +52,32 @@ export function AdminCard({
   className?: string;
 }) {
   return (
-    <Card id={id} className={cn("scroll-mt-24", className)}>
-      <CardHeader>
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <CardTitle>{title}</CardTitle>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {roles.map((r) => (
-              <Badge
-                key={r.label}
-                variant="outline"
-                className={r.held ? "border-emerald-500/40 text-emerald-400" : "border-red-500/30 text-red-400"}
-              >
-                {r.held ? "✓" : "✕"} {r.label}
-              </Badge>
-            ))}
-          </div>
-        </div>
-        <CardDescription>{description}</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {!allowed && (
-          <Alert>
-            <Lock />
-            <AlertDescription>{lockedReason ?? `Requires ${roles.map((r) => r.label).join(" or ")}. Connected wallet lacks it.`}</AlertDescription>
-          </Alert>
-        )}
-        <fieldset disabled={!allowed} className="m-0 min-w-0 space-y-4 border-0 p-0">
-          {children}
-        </fieldset>
-      </CardContent>
-    </Card>
+    <FormPanel id={id} title={title} description={description} role={<RoleChips roles={roles} />} className={className}>
+      {!allowed && (
+        <Notice tone="info" icon={Lock}>
+          {lockedReason ?? `Requires ${roles.map((r) => r.label).join(" or ")}. Connected wallet lacks it.`}
+        </Notice>
+      )}
+      <fieldset disabled={!allowed} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
+        {children}
+      </fieldset>
+    </FormPanel>
   );
 }
 
-/** Key / value row for previews and summaries. */
+/** A titled block inside a card, closed off from the previous one by a hairline when `divided`. */
+export function Subsection({ title, divided, children }: { title: ReactNode; divided?: boolean; children: ReactNode }) {
+  return (
+    <div className={cn("flex flex-col gap-4", divided && "border-t border-border pt-6")}>
+      <p className="text-base font-medium text-foreground">{title}</p>
+      {children}
+    </div>
+  );
+}
+
+const TONE_CLASS = { good: "text-success", warn: "text-warning", bad: "text-danger" } as const;
+
+/** Key / value row for previews and summaries: the label element is immediately followed by the value element. */
 export function KV({
   label,
   value,
@@ -80,21 +89,15 @@ export function KV({
   tone?: "good" | "warn" | "bad";
   className?: string;
 }) {
-  const color = tone === "good" ? "text-emerald-400" : tone === "warn" ? "text-amber-400" : tone === "bad" ? "text-red-400" : "";
-  return (
-    <div className={cn("flex items-baseline justify-between gap-3 text-sm", className)}>
-      <span className="text-muted-foreground">{label}</span>
-      <span className={cn("text-right font-medium tabular-nums", color)}>{value}</span>
-    </div>
-  );
+  return <KeyValue label={label} value={value} className={className} valueClassName={tone ? TONE_CLASS[tone] : undefined} />;
 }
 
-/** Bordered box grouping previews. */
+/** The inset that groups previews. */
 export function PreviewBox({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("space-y-1.5 rounded-lg border border-border/60 bg-muted/30 p-3", className)}>{children}</div>;
+  return <Panel className={className}>{children}</Panel>;
 }
 
-/** Action button; when it is disabled for a known reason, the reason is printed beneath it. */
+/** Action button; when it is disabled for a known reason, the reason is printed beneath it (or beside it when `inline`). */
 export function ActionButton({
   children,
   onClick,
@@ -103,6 +106,7 @@ export function ActionButton({
   pending,
   variant = "default",
   size,
+  inline,
 }: {
   children: ReactNode;
   onClick: () => void;
@@ -113,20 +117,20 @@ export function ActionButton({
   pending?: boolean;
   variant?: "default" | "outline" | "secondary" | "destructive";
   size?: "default" | "sm";
+  /** reason sits beside the button from 640 up instead of under it */
+  inline?: boolean;
 }) {
   return (
-    <div className="space-y-1">
-      <Button variant={variant} size={size} onClick={onClick} disabled={!!reason || disabled || pending}>
+    <div className={cn("flex max-w-full flex-col gap-2", inline && "sm:flex-row sm:items-center sm:gap-4")}>
+      <Button variant={variant} size={size} className={inline ? "sm:w-48 sm:shrink-0" : undefined} onClick={onClick} disabled={!!reason || disabled || pending}>
         {pending ? "Waiting…" : children}
       </Button>
-      {reason && <p className="text-xs text-muted-foreground">{reason}</p>}
+      {reason && <p className="text-sm text-muted-foreground">{reason}</p>}
     </div>
   );
 }
 
-/** Warning line (amber) used for pre-flight problems that would make the tx revert. */
+/** Pre-flight problem that would make the tx revert (warning), a hard error (bad) or a plain note (info). */
 export function Warn({ children, tone = "warn" }: { children: ReactNode; tone?: "warn" | "bad" | "info" }) {
-  const color =
-    tone === "bad" ? "text-red-400" : tone === "info" ? "text-sky-300" : "text-amber-400";
-  return <p className={cn("text-xs", color)}>{children}</p>;
+  return <Notice tone={tone === "bad" ? "danger" : tone === "info" ? "info" : "warning"}>{children}</Notice>;
 }

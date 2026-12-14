@@ -4,15 +4,15 @@ import { useState } from "react";
 import { useAccount } from "wagmi";
 
 import { defiLendingVaultAbi, mockUSDCAbi } from "@/abi";
+import { Field } from "@/components/app/field";
 import { TokenAmountInput } from "@/components/token-amount-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useDeployment } from "@/hooks/use-deployment";
 import { useApproveAndSend, useTx } from "@/hooks/use-tx";
 import { formatUsdc, shortAddr } from "@/lib/format";
 
-import { ActionButton, AdminCard, KV, PreviewBox } from "./admin-ui";
+import { ActionButton, AdminCard, KV, PreviewBox, Subsection } from "./admin-ui";
 import { parseAddress } from "./logic";
 import type { AdminChain } from "./use-admin-chain";
 
@@ -91,29 +91,32 @@ export function TreasuryCard({ chain }: { chain: AdminChain }) {
       description="Mint test USDC (MockUSDC owner) and seed the lending vault's protocol reserve (vault admin)."
       roles={[
         { label: "MockUSDC owner", held: canMint },
-        { label: "Vault DEFAULT_ADMIN", held: canSeed },
+        { label: "Vault default admin", held: canSeed },
       ]}
       allowed={allowed}
       lockedReason="Requires being the MockUSDC owner (mint) or DEFAULT_ADMIN on the vault (seedReserve)."
     >
-      <div className="space-y-3">
-        <p className="text-sm font-medium">Mint USDC</p>
-        <div className="space-y-1.5">
-          <Label htmlFor="usdc-to">Recipient</Label>
-          <Input
-            id="usdc-to"
-            placeholder="0x…"
-            spellCheck={false}
-            autoComplete="off"
-            value={toText}
-            disabled={!canMint}
-            onChange={(e) => setToText(e.target.value)}
-            aria-invalid={toText.trim() !== "" && !to ? true : undefined}
-          />
-          <Button type="button" size="xs" variant="secondary" disabled={!canMint || !me} onClick={() => me && setToText(me)}>
-            Use my address
-          </Button>
-        </div>
+      <Subsection title="Mint USDC">
+        <Field label="Recipient" error={toText.trim() !== "" && !to ? "Enter a valid recipient address." : undefined}>
+          {(p) => (
+            <>
+              <Input
+                {...p}
+                placeholder="0x…"
+                spellCheck={false}
+                autoComplete="off"
+                value={toText}
+                disabled={!canMint}
+                onChange={(e) => setToText(e.target.value)}
+              />
+              <div>
+                <Button type="button" size="xs" variant="secondary" disabled={!canMint || !me} onClick={() => me && setToText(me)}>
+                  Use my address
+                </Button>
+              </div>
+            </>
+          )}
+        </Field>
         <TokenAmountInput
           label="Amount"
           value={mintText}
@@ -128,10 +131,9 @@ export function TreasuryCard({ chain }: { chain: AdminChain }) {
         <ActionButton onClick={mint} reason={mintReason} pending={pending}>
           Mint USDC
         </ActionButton>
-      </div>
+      </Subsection>
 
-      <div className="space-y-3 border-t border-border/60 pt-4">
-        <p className="text-sm font-medium">Seed vault reserve</p>
+      <Subsection title="Seed vault reserve" divided>
         <PreviewBox>
           <KV label="Vault cash" value={formatUsdc(chain.vault.cash)} />
           <KV label="Protocol reserves" value={formatUsdc(chain.vault.reserves)} />
@@ -150,13 +152,13 @@ export function TreasuryCard({ chain }: { chain: AdminChain }) {
           symbol="USDC"
           disabled={!canSeed}
         />
-        <p className="text-xs text-muted-foreground">
+        <p className="type-helper">
           The demo starts with no reserve seeded (SPEC). Seeding adds cash the vault can lend against bad debt.
         </p>
         <ActionButton onClick={seed} reason={seedReason} pending={pending}>
           Approve &amp; seed reserve
         </ActionButton>
-      </div>
+      </Subsection>
     </AdminCard>
   );
 }

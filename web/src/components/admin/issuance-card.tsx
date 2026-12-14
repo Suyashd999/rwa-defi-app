@@ -5,16 +5,15 @@ import { useAccount, useReadContract } from "wagmi";
 
 import { complianceRegistryAbi, rWAAssetTokenAbi } from "@/abi";
 import { TokenAmountInput } from "@/components/token-amount-input";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Field } from "@/components/app/field";
+import { Notice } from "@/components/app/notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useDeployment } from "@/hooks/use-deployment";
 import { useTx } from "@/hooks/use-tx";
 import { POLL_MS } from "@/lib/query";
 import { formatToken, shortAddr } from "@/lib/format";
-import { TriangleAlert } from "lucide-react";
 
 import { ActionButton, AdminCard, KV, PreviewBox } from "./admin-ui";
 import { parseAddress } from "./logic";
@@ -76,16 +75,13 @@ export function IssuanceCard({ asset, roles }: AssetCardProps) {
       id="issuance"
       title="Issuance"
       description={`Mint new ${asset.symbol} to a recipient, up to the supply cap.`}
-      roles={[{ label: "ISSUER", held: allowed }]}
+      roles={[{ label: "Issuer", held: allowed }]}
       allowed={allowed}
       lockedReason={`Requires ISSUER_ROLE on ${asset.symbol}.`}
     >
-      <Alert>
-        <TriangleAlert className="text-amber-400" />
-        <AlertDescription>
-          The recipient <strong>must be KYC-verified</strong> (and not expired), otherwise the mint reverts.
-        </AlertDescription>
-      </Alert>
+      <Notice tone="warning">
+        The recipient <strong className="font-medium">must be KYC-verified</strong> (and not expired), otherwise the mint reverts.
+      </Notice>
 
       <PreviewBox>
         <KV label="Total supply" value={`${formatToken(asset.totalSupply)} ${asset.symbol}`} />
@@ -93,35 +89,42 @@ export function IssuanceCard({ asset, roles }: AssetCardProps) {
         <KV label="Remaining cap" value={`${formatToken(remaining)} ${asset.symbol}`} tone={remaining === 0n ? "bad" : undefined} />
       </PreviewBox>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="mint-to">Recipient</Label>
-        <Input
-          id="mint-to"
-          placeholder="0x…"
-          spellCheck={false}
-          autoComplete="off"
-          value={toText}
-          onChange={(e) => setToText(e.target.value)}
-          aria-invalid={toText.trim() !== "" && !to ? true : undefined}
-        />
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <Button type="button" size="xs" variant="secondary" disabled={!allowed || !address} onClick={() => address && setToText(address)}>
-            Use my address
-          </Button>
-          {to && (
-            <>
-              <span className="text-muted-foreground">{shortAddr(to)}</span>
+      <Field
+        label="Recipient"
+        error={toText.trim() !== "" && !to ? "Enter a valid recipient address." : undefined}
+        helper={
+          to ? (
+            <span className="flex flex-wrap items-center gap-2">
+              <span className="type-mono">{shortAddr(to)}</span>
               {verified.isLoading ? (
-                <span className="text-muted-foreground">checking KYC…</span>
+                <span>checking KYC…</span>
               ) : recipientVerified ? (
-                <Badge className="bg-emerald-500/15 text-emerald-400">KYC verified</Badge>
+                <Badge variant="success">KYC verified</Badge>
               ) : recipientVerified === false ? (
-                <Badge variant="destructive">Not verified</Badge>
+                <Badge variant="danger">Not verified</Badge>
               ) : null}
-            </>
-          )}
-        </div>
-      </div>
+            </span>
+          ) : undefined
+        }
+      >
+        {(p) => (
+          <>
+            <Input
+              {...p}
+              placeholder="0x…"
+              spellCheck={false}
+              autoComplete="off"
+              value={toText}
+              onChange={(e) => setToText(e.target.value)}
+            />
+            <div>
+              <Button type="button" size="xs" variant="secondary" disabled={!allowed || !address} onClick={() => address && setToText(address)}>
+                Use my address
+              </Button>
+            </div>
+          </>
+        )}
+      </Field>
 
       <TokenAmountInput
         label="Amount"

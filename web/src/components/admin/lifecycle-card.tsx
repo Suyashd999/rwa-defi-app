@@ -10,7 +10,7 @@ import { useDeployment } from "@/hooks/use-deployment";
 import { useApproveAndSend, useTx } from "@/hooks/use-tx";
 import { formatDate, formatDuration, formatUsdc, toInputString } from "@/lib/format";
 
-import { ActionButton, AdminCard, KV, PreviewBox, Warn } from "./admin-ui";
+import { ActionButton, AdminCard, KV, PreviewBox, Subsection, Warn } from "./admin-ui";
 import { settleBlockers, settlementRequired, settlementShortfall } from "./logic";
 import type { AssetCardProps } from "./types";
 
@@ -94,7 +94,7 @@ export function LifecycleCard({ asset, roles, chain }: AssetCardProps) {
       id="lifecycle"
       title="Lifecycle"
       description={`Move ${asset.symbol} through grace, default and settlement. Redemptions open once it is Settled.`}
-      roles={[{ label: "OPERATOR", held: allowed }]}
+      roles={[{ label: "Operator", held: allowed }]}
       allowed={allowed}
       lockedReason={`Requires OPERATOR_ROLE on ${asset.symbol}.`}
     >
@@ -118,15 +118,16 @@ export function LifecycleCard({ asset, roles, chain }: AssetCardProps) {
         />
       </PreviewBox>
 
-      <div className="flex flex-wrap items-start gap-3">
-        <ActionButton variant="outline" onClick={() => void call("enterGrace", "Enter grace:")} reason={graceReason} pending={pending}>
+      <div className="flex flex-col gap-4">
+        <ActionButton variant="secondary" inline onClick={() => void call("enterGrace", "Enter grace:")} reason={graceReason} pending={pending}>
           Enter grace
         </ActionButton>
-        <ActionButton variant="outline" onClick={() => void call("cure", "Cure")} reason={cureReason} pending={pending}>
+        <ActionButton variant="secondary" inline onClick={() => void call("cure", "Cure")} reason={cureReason} pending={pending}>
           Cure
         </ActionButton>
         <ActionButton
           variant="destructive"
+          inline
           onClick={() => void call("markDefaulted", "Mark defaulted:")}
           reason={defaultReason}
           pending={pending}
@@ -136,13 +137,26 @@ export function LifecycleCard({ asset, roles, chain }: AssetCardProps) {
       </div>
       {status === 2 && <Warn tone="bad">Defaulted: fair value is now face × (1 − LGD) regardless of PD.</Warn>}
 
-      <div className="space-y-3 border-t border-border/60 pt-4">
-        <p className="text-sm font-medium">Settlement funding</p>
+      <Subsection title="Settlement funding" divided>
         <PreviewBox>
           <KV label="Owed at par (supply × face)" value={formatUsdc(required)} />
           <KV label="Settlement pool" value={formatUsdc(asset.settlementPool)} />
           <KV label="Shortfall" value={formatUsdc(shortfall)} tone={shortfall > 0n ? "warn" : "good"} />
         </PreviewBox>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            disabled={!allowed || shortfall === 0n}
+            onClick={() => {
+              setAmount(shortfall);
+              setText(toInputString(shortfall, 6));
+            }}
+          >
+            Fill shortfall ({formatUsdc(shortfall)})
+          </Button>
+        </div>
         <TokenAmountInput
           label="Fund settlement pool"
           value={text}
@@ -156,30 +170,16 @@ export function LifecycleCard({ asset, roles, chain }: AssetCardProps) {
           symbol="USDC"
           disabled={!allowed}
         />
-        <div className="flex flex-wrap items-start gap-2">
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={!allowed || shortfall === 0n}
-            onClick={() => {
-              setAmount(shortfall);
-              setText(toInputString(shortfall, 6));
-            }}
-          >
-            Fill shortfall ({formatUsdc(shortfall)})
-          </Button>
-        </div>
         {status === 3 && <Warn tone="info">Already Settled: extra funding only tops up the redemption pool.</Warn>}
-        <div className="flex flex-wrap items-start gap-3">
+        <div className="flex flex-wrap items-start gap-4">
           <ActionButton onClick={fund} reason={fundReason} pending={pending}>
             Approve &amp; fund
           </ActionButton>
-          <ActionButton onClick={() => void call("markSettled", "Mark settled:")} reason={settleReason} pending={pending}>
+          <ActionButton variant="secondary" onClick={() => void call("markSettled", "Mark settled:")} reason={settleReason} pending={pending}>
             Mark settled
           </ActionButton>
         </div>
-      </div>
+      </Subsection>
     </AdminCard>
   );
 }

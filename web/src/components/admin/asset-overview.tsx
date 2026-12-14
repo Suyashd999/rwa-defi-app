@@ -1,6 +1,7 @@
 "use client";
 
 import { AssetStatusBadge } from "@/components/asset-status-badge";
+import { StatGrid } from "@/components/app/stat-grid";
 import { StatCard } from "@/components/stat-card";
 import type { AssetInfo } from "@/hooks/use-assets";
 import { formatBps, formatDate, formatDuration, formatToken, formatUsdc, shortAddr } from "@/lib/format";
@@ -17,10 +18,10 @@ export function AssetOverview({ asset, now }: { asset: AssetInfo; now: bigint })
   const required = settlementRequired(asset.totalSupply, asset.faceValuePerToken);
 
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+    <StatGrid columns={4}>
       <StatCard
         label="Status"
-        value={<AssetStatusBadge status={asset.status} className="h-6 text-sm" />}
+        value={<AssetStatusBadge status={asset.status} />}
         sub={`${asset.config.kindLabel} · ${shortAddr(asset.address)}`}
       />
       <StatCard
@@ -59,7 +60,13 @@ export function AssetOverview({ asset, now }: { asset: AssetInfo; now: bigint })
       />
       <StatCard
         label="Maturity"
-        value={asset.maturity >= NEVER ? "Never" : formatDate(asset.maturity, { time: true })}
+        value={
+          asset.maturity >= NEVER ? (
+            "Never"
+          ) : (
+            <span title={formatDate(asset.maturity, { time: true })}>{formatDate(asset.maturity)}</span>
+          )
+        }
         sub={
           asset.maturity >= NEVER
             ? "open-ended commodity"
@@ -73,6 +80,6 @@ export function AssetOverview({ asset, now }: { asset: AssetInfo; now: bigint })
         value={isCash ? formatBps(config.discountRateBps) : formatUsdc(asset.spot.usdPerToken, 4)}
         sub={isCash ? "annual" : "per gram (last push)"}
       />
-    </div>
+    </StatGrid>
   );
 }

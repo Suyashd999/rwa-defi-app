@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { Check, Circle } from "lucide-react";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Panel } from "@/components/app/panel";
+import { Section } from "@/components/app/section";
 import type { AssetInfo } from "@/hooks/use-assets";
 import { formatBps } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -89,51 +90,66 @@ export function RunbookPanel({ inv, chain }: { inv: AssetInfo | undefined; chain
   ];
 
   return (
-    <Card id="runbook" className="scroll-mt-24">
-      <CardHeader>
-        <CardTitle>Demo runbook</CardTitle>
-        <CardDescription>The 8-step SPEC demo. Ticks are live chain state, not a record of who did what.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <ol className="grid gap-3 md:grid-cols-2">
-          {steps.map((s) => (
-            <li key={s.n} className="flex gap-3 rounded-lg border border-border/60 p-3">
+    <Section
+      id="runbook"
+      title="Demo runbook"
+      description="The 8-step SPEC demo. Ticks are live chain state, not a record of who did what."
+    >
+      <ol className="grid gap-4 lg:grid-cols-2">
+        {steps.map((s) => (
+          <li key={s.n}>
+            <Panel className="flex h-full gap-4">
               <span
                 className={cn(
-                  "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
-                  s.live?.done ? "bg-emerald-500/20 text-emerald-400" : "bg-muted text-muted-foreground",
+                  "flex size-6 shrink-0 items-center justify-center rounded-sm border text-xs font-medium tabular-nums",
+                  s.live?.done ? "border-success text-success" : "border-line-strong text-foreground",
                 )}
-                aria-label={s.live?.done ? `Step ${s.n} done` : `Step ${s.n}`}
               >
-                {s.live?.done ? <Check className="size-3.5" /> : s.n}
+                {s.live?.done ? (
+                  <>
+                    <Check className="size-3" aria-hidden />
+                    <span className="sr-only">Step {s.n} done</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="sr-only">Step </span>
+                    {s.n}
+                  </>
+                )}
               </span>
-              <div className="min-w-0 space-y-1 text-sm">
-                <p className="font-medium leading-snug">{s.title}</p>
-                <p className="text-xs text-muted-foreground">{s.who}</p>
-                <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
+              <div className="flex min-w-0 flex-col gap-2">
+                <div className="space-y-1">
+                  <p className="text-base font-medium text-foreground">{s.title}</p>
+                  <p className="type-label">{s.who}</p>
+                </div>
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
                   {s.where.map((w) =>
                     w.internal ? (
-                      <Link key={w.label} href={w.href} className="text-emerald-400 underline-offset-2 hover:underline">
+                      <Link key={w.label} href={w.href} className="link">
                         {w.label}
                       </Link>
                     ) : (
-                      <a key={w.label} href={w.href} className="text-emerald-400 underline-offset-2 hover:underline">
+                      <a key={w.label} href={w.href} className="link">
                         {w.label}
                       </a>
                     ),
                   )}
                 </div>
                 {s.live && (
-                  <p className={cn("flex items-center gap-1 text-xs", s.live.done ? "text-emerald-400" : "text-muted-foreground")}>
-                    {s.live.done ? <Check className="size-3" /> : <Circle className="size-3" />}
+                  <p className={cn("flex items-center gap-2 text-sm", s.live.done ? "text-success" : "text-foreground")}>
+                    {s.live.done ? (
+                      <Check className="size-4 shrink-0" aria-hidden />
+                    ) : (
+                      <Circle className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                    )}
                     {s.live.text}
                   </p>
                 )}
               </div>
-            </li>
-          ))}
-        </ol>
-      </CardContent>
-    </Card>
+            </Panel>
+          </li>
+        ))}
+      </ol>
+    </Section>
   );
 }

@@ -3,14 +3,16 @@
 import { useState } from "react";
 import { useAccount } from "wagmi";
 
+import { PageHeader, PageShell } from "@/components/app/page-header";
+import { Notice } from "@/components/app/notice";
+import { Section } from "@/components/app/section";
 import { ConnectGate } from "@/components/connect-gate";
 import { AssetStatusBadge } from "@/components/asset-status-badge";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAssets } from "@/hooks/use-assets";
 import { useRoles } from "@/hooks/use-roles";
 import { ASSET_KEYS, ASSET_LABELS, type AssetKey } from "@/lib/assets";
-import { cn } from "@/lib/utils";
 
 import { AccessDenied } from "./access-denied";
 import { AssetOverview } from "./asset-overview";
@@ -27,17 +29,15 @@ import { useAdminChain } from "./use-admin-chain";
 /** /admin: role-gated operator / risk / issuer console. */
 export function AdminConsole() {
   return (
-    <section className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Admin</h1>
-        <p className="text-sm text-muted-foreground">
-          Operator, risk and issuer console used to drive the live demo. Every control shows the role it needs.
-        </p>
-      </header>
+    <PageShell>
+      <PageHeader
+        title="Admin"
+        description="Operator, risk and issuer controls for the live demo. Each card names the role it needs."
+      />
       <ConnectGate message="Connect a role-holding wallet to use the admin console.">
         <RoleGate />
       </ConnectGate>
-    </section>
+    </PageShell>
   );
 }
 
@@ -61,60 +61,53 @@ function Console() {
   const gold = byKey.GOLD_1G;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Asset">
-        {ASSET_KEYS.map((k) => {
-          const a = byKey[k];
-          const active = k === key;
-          return (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setKey(k)}
-              className={cn(
-                "flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors",
-                active
-                  ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-400"
-                  : "border-border text-muted-foreground hover:bg-muted hover:text-foreground",
-              )}
-            >
-              {ASSET_LABELS[k]}
-              {a && <AssetStatusBadge status={a.status} />}
-            </button>
-          );
-        })}
-        <span className="ml-auto text-xs text-muted-foreground">
-          Asset-scoped cards below follow this selector; the gold feed always targets GOLD-1G.
-        </span>
+    <div className="flex flex-col gap-12">
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
+          <Tabs value={key} onValueChange={(v) => setKey(v as AssetKey)}>
+            <TabsList aria-label="Asset">
+              {ASSET_KEYS.map((k) => {
+                const a = byKey[k];
+                return (
+                  <TabsTrigger key={k} value={k}>
+                    {ASSET_LABELS[k]}
+                    {a && <AssetStatusBadge status={a.status} />}
+                  </TabsTrigger>
+                );
+              })}
+            </TabsList>
+          </Tabs>
+          <p className="type-helper max-w-[62ch] lg:text-right">
+            Asset-scoped cards below follow this selector; the gold feed always targets GOLD-1G.
+          </p>
+        </div>
+
+        {error && <Notice tone="danger">Could not read assets: {error.message.split("\n")[0]}</Notice>}
+
+        {!asset ? <Skeleton className="h-40 w-full" aria-busy={isLoading} /> : <AssetOverview asset={asset} now={chain.now} />}
       </div>
 
-      {error && (
-        <Alert variant="destructive">
-          <AlertDescription>Could not read assets: {error.message.split("\n")[0]}</AlertDescription>
-        </Alert>
-      )}
-
-      {!asset ? (
-        <Skeleton className="h-40 w-full" aria-busy={isLoading} />
-      ) : (
+      {asset && (
         <>
-          <AssetOverview asset={asset} now={chain.now} />
           <RunbookPanel inv={byKey.INV_ACME} chain={chain} />
-          <div className="grid items-start gap-4 lg:grid-cols-2">
-            <div className="space-y-4">
-              <CashFlowsCard key={asset.key} asset={asset} roles={roles} chain={chain} />
-              <RiskCard key={asset.key} asset={asset} roles={roles} chain={chain} />
-              <GoldPriceCard gold={gold} roles={roles} chain={chain} />
+          <Section
+            title="Controls"
+            description="Each card needs the role in its top-right chip. Locked cards say why."
+          >
+            <div className="grid items-start gap-6 lg:grid-cols-2">
+              <div className="flex flex-col gap-6">
+                <CashFlowsCard key={asset.key} asset={asset} roles={roles} chain={chain} />
+                <RiskCard key={asset.key} asset={asset} roles={roles} chain={chain} />
+                <GoldPriceCard gold={gold} roles={roles} chain={chain} />
+              </div>
+              <div className="flex flex-col gap-6">
+                <LifecycleCard key={asset.key} asset={asset} roles={roles} chain={chain} />
+                <IssuanceCard key={asset.key} asset={asset} roles={roles} chain={chain} />
+                <ComplianceCard roles={roles} chain={chain} />
+                <TreasuryCard chain={chain} />
+              </div>
             </div>
-            <div className="space-y-4">
-              <LifecycleCard key={asset.key} asset={asset} roles={roles} chain={chain} />
-              <IssuanceCard key={asset.key} asset={asset} roles={roles} chain={chain} />
-              <ComplianceCard roles={roles} chain={chain} />
-              <TreasuryCard chain={chain} />
-            </div>
-          </div>
+          </Section>
         </>
       )}
     </div>

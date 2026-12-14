@@ -54,11 +54,26 @@ export function CashFlowsCard({ asset, roles, chain }: AssetCardProps) {
     <AdminCard
       id="cash-flows"
       title="Cash flows"
-      description={`Distribute collected invoice profit to every ${asset.symbol} holder (and to the vault's collateral, which earns as a holder). Approves USDC first.`}
-      roles={[{ label: "OPERATOR", held: allowed }]}
+      description={`Distribute invoice profit to every ${asset.symbol} holder, including the vault's collateral. Approves USDC first.`}
+      roles={[{ label: "Operator", held: allowed }]}
       allowed={allowed}
       lockedReason={`Requires OPERATOR_ROLE on ${asset.symbol}.`}
     >
+      <div className="flex flex-wrap items-center gap-3">
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          disabled={!allowed}
+          onClick={() => {
+            setText("2500");
+            setAmount(DEMO_DISTRIBUTION_USDC);
+          }}
+        >
+          Fill 2,500 USDC
+        </Button>
+        <span className="type-helper">Demo step 5. Your USDC: {formatUsdc(chain.usdcBalance)}</span>
+      </div>
       <TokenAmountInput
         label="Profit to distribute"
         value={text}
@@ -72,21 +87,6 @@ export function CashFlowsCard({ asset, roles, chain }: AssetCardProps) {
         symbol="USDC"
         disabled={!allowed}
       />
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={!allowed}
-          onClick={() => {
-            setText("2500");
-            setAmount(DEMO_DISTRIBUTION_USDC);
-          }}
-        >
-          Fill 2,500 USDC (demo step 5)
-        </Button>
-        <span className="text-xs text-muted-foreground">Your USDC: {formatUsdc(chain.usdcBalance)}</span>
-      </div>
       <PreviewBox>
         <KV label="Total supply" value={`${formatToken(asset.totalSupply)} ${asset.symbol}`} />
         <KV
