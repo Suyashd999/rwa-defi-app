@@ -6,6 +6,21 @@ RWA Vault puts two real-world assets on-chain as KYC-gated ERC-20s: **INV-ACME**
 
 Built with Solidity 0.8.24 / OpenZeppelin 5.7 / Foundry on the contract side and Next.js 15 / wagmi 2 / viem 2 / RainbowKit on the web side. Runs on local anvil (31337) and Base Sepolia (84532). No indexer: history is read client-side with `getLogs` from the deploy block.
 
+## Asset onboarding: from a work order to a token
+
+Any company can bring its own receivable on-chain. An **issuer** that holds a work order owed to it by another company (the **debtor**) applies, is approved by the platform admin, submits the work order with its document, gets the exact terms confirmed by the debtor and approved by the **Platform validation desk** with risk parameters, then tokenizes it as `WO-<id>` (1 token = 1 USDC of face value). The token is listed in the RiskEngine on approval terms, so it is immediately buyable on the Market and usable as Vault collateral. When the debtor pays at the due date, the token settles and every holder redeems at par. Every step and every alternative branch (changes requested and resubmission, reject, withdraw, debtor dispute, issuer suspension, admin cancel, expiry, late payment, grace, cure, default, liquidation, write-off, out-of-band settlement, pause) is a click in the UI, with the reason shown on every disabled button.
+
+| Role | Held by (local demo) | Can |
+|---|---|---|
+| Platform admin | account 0 (`DEFAULT_ADMIN_ROLE` on `AssetOnboarding`) | approve / reject / suspend / reinstate issuers, limits and tenor, servicer, roles, cancel open applications, write off defaulted ones, pause; can never approve credit (four-eyes rule, enforced on chain) |
+| Issuer | account 3, Harbor Metalworks Ltd (issuer status in `AssetOnboarding`) | submit, resubmit, withdraw, tokenize its approved work orders, list and redeem its tokens |
+| Validator ("Platform validation desk") | account 5 (`VALIDATOR_ROLE`) | claim, request changes, approve with risk parameters and a debtor-identity note, reject; never on a work order where it is issuer or debtor |
+| Debtor | account 4, Summit Construction Co (per application) | confirm the exact terms (bound to a terms hash), dispute, pay on or after the due date |
+| Servicer / operator | account 0 (`OPERATOR_ROLE` on each WO token) | enter grace, cure, mark defaulted, settle out of band |
+| Investor, lender, borrower, liquidator | any KYC-verified wallet (accounts 1 and 2) | buy, supply, borrow against WO tokens, liquidate |
+
+New pages: **Issuer**, **Review**, **Debtor**, **Journey** (role-aware "Acting as" panel with your next actions, every application as a stepper, a per-application timeline and branch map, and a local Time machine), plus onboarding cards in **Admin**. Documents are hashed (sha256) on chain and stored by the demo API (`/api/documents`, public, demo only). Contract: `contracts/src/AssetOnboarding.sol` (+ `AssetOnboardingLens` for paged reads), deployed after the existing contracts so their addresses are unchanged. Spec with every role, check and event: [docs/ONBOARDING-SPEC.md](docs/ONBOARDING-SPEC.md). Manual walkthrough with MetaMask accounts 3, 4 and 5: [docs/DEMO.md](docs/DEMO.md#asset-onboarding-journey-work-order-to-token-to-loan-to-repayment).
+
 ## PS-03 must-haves
 
 | Must-have | Contract | Screen |
@@ -157,7 +172,7 @@ cd contracts && forge test        # 101 tests: unit, fuzz, 3 vault invariants, D
 cd web && pnpm test               # vitest: pricing/risk math, portfolio, vault, market, admin and activity logic
 ```
 
-End-to-end browser tests (Playwright against anvil): see [e2e/README.md](e2e/README.md).
+End-to-end browser tests (Playwright against anvil): `e2e/run.sh` runs `demo.spec.ts` (the 8-step demo) and `onboarding.spec.ts` (the asset onboarding journey and its branches); see [e2e/README.md](e2e/README.md).
 
 `contracts/test/DemoScript.t.sol` reproduces the 8-step demo below and asserts every number.
 
@@ -213,11 +228,13 @@ rwa-defi-app/
   README.md
   docs/
     ARCHITECTURE.md          contract reference, lifecycle, dividends, rates, liquidation
-    DEMO.md                  presenter runbook
+    DEMO.md                  presenter runbook (8-step demo + asset onboarding journey)
+    ONBOARDING-SPEC.md       asset onboarding spec: roles, checks, events, UI, tests
     screenshots/             step1.png ... step8.png
   contracts/                 Foundry project (solc 0.8.24, OpenZeppelin 5.7, vendored in lib/)
     src/                     MockUSDC, ComplianceRegistry, RWAAssetToken, RWAFactory,
-                             RiskEngine, DefiLendingVault, RWAMarketplace
+                             RiskEngine, DefiLendingVault, RWAMarketplace,
+                             AssetOnboarding (+ AssetOnboardingLens)
     test/                    unit + fuzz + VaultInvariant + DemoScript.t.sol
     script/Deploy.s.sol      deploy + seed, anvil and Base Sepolia, writes deployments/<chainId>.json
   deployments/               <chainId>.json (addresses + deployBlock)
@@ -227,10 +244,11 @@ rwa-defi-app/
     fund-demo-wallets.sh     10 ETH to wallets A and B from anvil account 0
     deploy-base-sepolia.sh   guarded Base Sepolia deploy
   web/                       Next.js 15 App Router, TypeScript strict, Tailwind + shadcn/ui, wagmi/viem/RainbowKit
-    src/app/                 portfolio, onboarding, market, vault, admin routes
+    src/app/                 portfolio, onboarding, market, vault, admin, issuer, review, debtor, journey routes;
+                             api/documents (demo document storage)
     src/components/          per-tab components + ui/ primitives
     src/hooks/               use-deployment, use-assets, use-account-data, use-roles, use-tx, use-activity
     src/lib/                 risk math, formatting, explorer links, error decoding
     src/config/              wagmi config, contracts.ts, deployments/<chainId>.json
-  e2e/                       Playwright end-to-end tests (see e2e/README.md)
+  e2e/                       Playwright end-to-end tests: demo.spec.ts, onboarding.spec.ts (see e2e/README.md)
 ```
