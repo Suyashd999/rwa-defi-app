@@ -20,6 +20,20 @@ shots are committed under `docs/screenshots/step1.png` ... `step8.png`).
 It also checks that no tab logs console errors, that the Admin nav is hidden for Wallet A, and that the
 disconnected state renders.
 
+## Asset onboarding journey (`onboarding.spec.ts`)
+
+Runs after `demo.spec.ts` in the same `./run.sh` invocation, or alone with `./run.sh onboarding.spec.ts`. It does not
+need a fresh chain: it finds applications by reference (unique per run), uses balance deltas, and B supplies its own
+liquidity. Extra wallets: account 3 (Harbor Metalworks Ltd, issuer), 4 (Summit Construction Co, debtor), 5 (Platform
+validation desk, validator). Covered: issuer application and admin approval; submit with a PDF from `fixtures/`,
+debtor confirmation, validator claim and approval with risk parameters, tokenize, provenance on the Market, list, buy,
+vault borrow, warp past the due date (`evm_increaseTime`), debtor payment, settle collateral, cancel listing, redeem;
+branches: request changes and resubmit, reject and re-shopping history, document lock, conflict of interest, next
+actions per persona, dispute, suspend and reinstate, admin cancel, admin cannot take VALIDATOR_ROLE, overdue, grace,
+default, stale listings, liquidation queue, pause, write-off while paused; and a zero-console-error smoke for every
+persona. Total chain-time warp is about 11 days, so the 30-day self-attestations stay valid. Screenshots go to
+`screenshots/onboarding/`.
+
 ## Prerequisites
 
 - Foundry (`anvil`, `forge`, `cast`) on `PATH` or in `~/.foundry/bin`, and `jq`

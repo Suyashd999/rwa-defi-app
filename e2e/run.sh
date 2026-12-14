@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Fresh chain -> warp past INV-ACME maturity -> run the walkthrough. The web app must already be serving on APP_URL.
+# Fresh chain -> warp past INV-ACME maturity -> run the walkthroughs. The web app must already be serving on APP_URL.
+# No arguments: every spec (demo.spec.ts, then onboarding.spec.ts; Playwright runs files alphabetically).
+# One spec: e2e/run.sh onboarding.spec.ts   (extra arguments are passed to `playwright test`)
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 export PATH="$HOME/.foundry/bin:$PATH"
