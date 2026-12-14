@@ -8,6 +8,7 @@ import { AssetStatusBadge } from "@/components/asset-status-badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAssets } from "@/hooks/use-assets";
+import { useOnboardingRoles } from "@/hooks/use-onboarding";
 import { useRoles } from "@/hooks/use-roles";
 import { ASSET_KEYS, ASSET_LABELS, type AssetKey } from "@/lib/assets";
 import { cn } from "@/lib/utils";
@@ -19,6 +20,7 @@ import { ComplianceCard } from "./compliance-card";
 import { GoldPriceCard } from "./gold-price-card";
 import { IssuanceCard } from "./issuance-card";
 import { LifecycleCard } from "./lifecycle-card";
+import { OnboardingAdmin } from "./onboarding/onboarding-admin";
 import { RiskCard } from "./risk-card";
 import { RunbookPanel } from "./runbook-panel";
 import { TreasuryCard } from "./treasury-card";
@@ -45,9 +47,10 @@ function RoleGate() {
   const { address } = useAccount();
   const roles = useRoles();
   const chain = useAdminChain();
+  const onboardingRoles = useOnboardingRoles();
 
-  if (roles.isLoading || chain.isLoading) return <Skeleton className="h-64 w-full" />;
-  if (!roles.isAnyAdmin && !chain.isUsdcOwner) return <AccessDenied address={address} />;
+  if (roles.isLoading || chain.isLoading || onboardingRoles.isLoading) return <Skeleton className="h-64 w-full" />;
+  if (!roles.isAnyAdmin && !chain.isUsdcOwner && !onboardingRoles.isOnboardingAdmin) return <AccessDenied address={address} />;
   return <Console />;
 }
 
@@ -117,6 +120,8 @@ function Console() {
           </div>
         </>
       )}
+
+      <OnboardingAdmin />
     </div>
   );
 }

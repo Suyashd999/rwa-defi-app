@@ -5,27 +5,43 @@ import { useAccount, useBlock, useReadContracts } from "wagmi";
 
 import { complianceRegistryAbi, defiLendingVaultAbi, mockUSDCAbi, rWAAssetTokenAbi } from "@/abi";
 import { ROLE_IDS } from "@/hooks/use-roles";
+import { useChainTime } from "@/hooks/use-chain-time";
 import { useDeployment } from "@/hooks/use-deployment";
 import { pick, type CallResult, type ReadCall } from "@/lib/multicall";
 import { POLL_MS } from "@/lib/query";
 
 /**
  * Best estimate of the timestamp the NEXT block will carry, in unix seconds (ticks every second).
- * Uses the pending block (anvil applies evm_increaseTime offsets there); falls back to wall clock if
- * the RPC refuses the pending tag.
+ * Uses the pending block (anvil applies evm_increaseTime offsets there); falls back to the latest block
+ * timestamp (useChainTime) if the RPC refuses the pending tag or before it arrives. Never the wall clock:
+ * the browser clock is only used to interpolate seconds elapsed since the anchoring block was fetched.
+ * Returns 0n until any block is known; useAdminChain reports isLoading meanwhile.
  */
 export function useChainNow(): bigint {
   const { chainId } = useDeployment();
   const block = useBlock({ chainId, blockTag: "pending", query: { refetchInterval: POLL_MS } });
+  const latest = useChainTime();
+  const latestAt = useLatestFetchedAt(latest.now, latest.blockNumber);
   const [wall, setWall] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setWall(Date.now()), 1_000);
     return () => clearInterval(id);
   }, []);
-  const base = block.data?.timestamp;
-  if (base === undefined) return BigInt(Math.floor(wall / 1000));
-  const elapsedMs = Math.max(0, wall - block.dataUpdatedAt);
+  const pending = block.data?.timestamp;
+  const base = pending ?? latest.now;
+  if (base === undefined) return 0n;
+  const anchorAt = pending !== undefined ? block.dataUpdatedAt : latestAt;
+  const elapsedMs = Math.max(0, wall - anchorAt);
   return base + BigInt(Math.floor(elapsedMs / 1000));
+}
+
+/** Wall-clock moment the latest block (or a warped timestamp) was first seen; anchor for interpolation only. */
+function useLatestFetchedAt(now: bigint | undefined, blockNumber: bigint | undefined): number {
+  const [at, setAt] = useState(() => Date.now());
+  useEffect(() => {
+    setAt(Date.now());
+  }, [now, blockNumber]);
+  return at;
 }
 
 export type AdminChain = {
@@ -97,6 +113,7 @@ export function useAdminChain(): AdminChain {
       totalScaledDebt: pick<bigint>(d, 7) ?? 0n,
     },
     invAccPerToken: pick<bigint>(d, 8) ?? 0n,
-    isLoading: !!address && isSupported && q.isLoading,
+    // now === 0n: no block timestamp known yet (no wall-clock fallback); cards wait for chain time.
+    isLoading: (!!address && isSupported && q.isLoading) || (isSupported && now === 0n),
   };
 }
