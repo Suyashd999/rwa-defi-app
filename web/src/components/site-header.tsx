@@ -20,7 +20,7 @@ export function SiteHeader() {
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a
           href="/"
-          className="font-heading text-xl font-medium tracking-[-0.02em] text-foreground"
+          className="inline-flex min-h-11 items-center font-heading text-xl font-medium tracking-[-0.02em] text-foreground"
         >
           RWA Vault
         </a>
@@ -29,11 +29,14 @@ export function SiteHeader() {
           <div className="hidden empty:hidden lg:block">
             <KycBadge />
           </div>
-          <ConnectButton
-            chainStatus="icon"
-            showBalance={false}
-            accountStatus={{ smallScreen: "avatar", largeScreen: "address" }}
-          />
+          {/* .app-wallet lifts RainbowKit's chain / account / connect buttons to the 44px tap target */}
+          <div className="app-wallet">
+            <ConnectButton
+              chainStatus="icon"
+              showBalance={false}
+              accountStatus={{ smallScreen: "avatar", largeScreen: "address" }}
+            />
+          </div>
           <MobileNavSheet />
         </div>
       </div>

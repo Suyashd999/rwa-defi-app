@@ -24,7 +24,7 @@ function Tabs({
 
 /** One look: a segmented control with a sliding ink pill. `variant` is accepted for compatibility and ignored. */
 const tabsListVariants = cva(
-  "group/tabs-list relative inline-flex w-fit items-center justify-center gap-1 rounded-sm bg-secondary p-1 text-foreground-soft group-data-horizontal/tabs:h-11 md:group-data-horizontal/tabs:h-9 group-data-vertical/tabs:h-fit group-data-vertical/tabs:flex-col",
+  "group/tabs-list relative inline-flex w-fit items-center justify-center gap-1 rounded-sm bg-secondary p-1 text-foreground-soft group-data-horizontal/tabs:h-13 md:group-data-horizontal/tabs:h-9 group-data-vertical/tabs:h-fit group-data-vertical/tabs:flex-col",
   {
     variants: {
       variant: {

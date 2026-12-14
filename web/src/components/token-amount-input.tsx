@@ -44,7 +44,7 @@ export function validateAmount(text: string, decimals: number, max?: bigint, max
 
 /**
  * Decimal input with MAX button + inline validation. Callers use `parsed` and require it to be > 0n.
- * Label above (14/500), 44px control, unit (13 muted) and MAX (tonal secondary, 32) inside the field, error under at 14 in danger.
+ * Label above (14/500), 44px control, unit (13 muted) and MAX (tonal secondary, 44 below md, 32 from md) inside the field, error under at 14 in danger.
  */
 export function TokenAmountInput({
   value, onChange, decimals, max, maxLabel, symbol, label, placeholder = "0.00", disabled, error, className,
@@ -77,7 +77,7 @@ export function TokenAmountInput({
               type="button"
               size="sm"
               variant="secondary"
-              className="h-8 px-3 text-sm"
+              className="md:h-8 md:px-3"
               disabled={disabled || max === 0n}
               onClick={() => onChange(toInputString(max, decimals), max)}
             >
