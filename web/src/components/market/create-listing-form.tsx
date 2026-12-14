@@ -4,10 +4,11 @@ import { useState } from "react";
 import Link from "next/link";
 
 import { rWAMarketplaceAbi } from "@/abi";
+import { Field } from "@/components/app/field";
+import { FormPanel } from "@/components/app/form-panel";
+import { KeyValue } from "@/components/app/key-value";
 import { TokenAmountInput } from "@/components/token-amount-input";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { UseAccountData } from "@/hooks/use-account-data";
 import type { AssetInfo } from "@/hooks/use-assets";
@@ -89,17 +90,44 @@ export function CreateListingForm({
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Create listing</CardTitle>
-        <CardDescription>
-          Sell tokens from your wallet at a fixed USDC price. Approves the marketplace for the listed amount, then
-          lists. Buyers can fill part of it.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="space-y-1.5">
-          <Label>Asset</Label>
+    <FormPanel
+      title="Create listing"
+      description="Sell tokens from your wallet at a fixed USDC price. Approves the marketplace for the listed amount, then lists. Buyers can fill part of it."
+      preview={
+        <>
+          <KeyValue label="Fair value" value={fair !== undefined ? formatUsdc(fair, 4) : "—"} />
+          <KeyValue label="Your price vs fair value" value={signedBps(premium)} />
+          <KeyValue label="Full-fill proceeds" value={proceeds !== undefined ? formatUsdc(proceeds) : "—"} />
+        </>
+      }
+      actions={
+        <Button disabled={blocker !== undefined || isPending} onClick={() => void submit()}>
+          {isPending ? "Confirming…" : "Approve & list"}
+        </Button>
+      }
+      reason={
+        blocker && (
+          <span role="status">
+            {blocker}{" "}
+            {!account.kyc?.isVerified && (
+              <Link href="/onboarding" className="link">
+                Go to Onboarding
+              </Link>
+            )}
+          </span>
+        )
+      }
+    >
+      <Field
+        label="Asset"
+        helper={
+          <>
+            Wallet balance: {formatToken(balance, 4)} {asset?.symbol}
+            {alreadyListed > 0n && <> · {formatToken(alreadyListed, 4)} already listed</>}
+          </>
+        }
+      >
+        {(p) => (
           <Select
             value={key}
             items={ITEMS}
@@ -112,7 +140,7 @@ export function CreateListingForm({
               }
             }}
           >
-            <SelectTrigger className="w-full" disabled={isPending}>
+            <SelectTrigger {...p} className="w-full" disabled={isPending}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -123,26 +151,24 @@ export function CreateListingForm({
               ))}
             </SelectContent>
           </Select>
-          <p className="text-xs text-muted-foreground">
-            Wallet balance: {formatToken(balance, 4)} {asset?.symbol}
-            {alreadyListed > 0n && <> · {formatToken(alreadyListed, 4)} already listed</>}
-          </p>
-        </div>
+        )}
+      </Field>
 
-        <TokenAmountInput
-          label="Amount"
-          value={amountText}
-          decimals={18}
-          max={balance}
-          maxLabel="balance"
-          symbol={asset?.symbol}
-          disabled={isPending}
-          onChange={(t, p) => {
-            setAmountText(t);
-            setAmount(p);
-          }}
-        />
+      <TokenAmountInput
+        label="Amount"
+        value={amountText}
+        decimals={18}
+        max={balance}
+        maxLabel="balance"
+        symbol={asset?.symbol}
+        disabled={isPending}
+        onChange={(t, p) => {
+          setAmountText(t);
+          setAmount(p);
+        }}
+      />
 
+      <div className="flex flex-col gap-2">
         <TokenAmountInput
           label="Price per token"
           value={priceText}
@@ -151,32 +177,10 @@ export function CreateListingForm({
           disabled={isPending}
           onChange={(t, p) => setPriceEdit({ text: t, parsed: p })}
         />
-        <p className="-mt-2 text-xs text-muted-foreground">
-          {fair !== undefined ? (
-            <>
-              Fair value {formatUsdc(fair, 4)}
-              {premium !== undefined && <> · your price is {signedBps(premium)} vs fair</>}
-            </>
-          ) : (
-            "Fair value unavailable (stale price): set a price manually."
-          )}
-          {proceeds !== undefined && <> · full-fill proceeds {formatUsdc(proceeds)}</>}
-        </p>
-
-        {blocker && (
-          <p className="text-xs text-amber-400" role="status">
-            {blocker}{" "}
-            {!account.kyc?.isVerified && (
-              <Link href="/onboarding" className="underline underline-offset-2">
-                Go to Onboarding
-              </Link>
-            )}
-          </p>
+        {fair === undefined && (
+          <p className="text-sm text-foreground-soft">Fair value unavailable (stale price): set a price manually.</p>
         )}
-        <Button className="w-full" disabled={blocker !== undefined || isPending} onClick={() => void submit()}>
-          {isPending ? "Confirming…" : "Approve & list"}
-        </Button>
-      </CardContent>
-    </Card>
+      </div>
+    </FormPanel>
   );
 }

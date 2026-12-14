@@ -1,5 +1,7 @@
 "use client";
 
+import { PageHeader, PageShell } from "@/components/app/page-header";
+import { Notice } from "@/components/app/notice";
 import { UnsupportedNetwork } from "@/components/unsupported-network";
 import { ConnectGate } from "@/components/connect-gate";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,6 +13,7 @@ import { AssetCard } from "./asset-card";
 import { CreateListingForm } from "./create-listing-form";
 import { MyListings } from "./my-listings";
 import { OrderBook } from "./order-book";
+import { PricingPanel } from "./pricing-explainer";
 import { useListings } from "./use-listings";
 import { useNowSeconds } from "./use-now";
 
@@ -22,30 +25,35 @@ export function MarketView() {
   const now = useNowSeconds();
 
   return (
-    <div className="space-y-8">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Market</h1>
-        <p className="text-sm text-muted-foreground">
-          Tokenized real-world assets with transparent pricing. Trading is limited to KYC-verified wallets.
-        </p>
-      </header>
+    <PageShell>
+      <PageHeader
+        title="Market"
+        description="Tokenized real-world assets with a pricing formula you can read. Only KYC-verified wallets can trade."
+      />
 
       {!isSupported ? (
         <UnsupportedNetwork />
       ) : (
         <>
-          <section aria-label="Assets" className="grid gap-4 lg:grid-cols-2">
+          <section aria-label="Assets" className="flex flex-col gap-3 sm:gap-6">
             {assetsLoading && assets.length === 0 ? (
-              <>
+              <div className="grid gap-3 sm:gap-6 lg:grid-cols-2">
                 <Skeleton className="h-96 w-full" />
                 <Skeleton className="h-96 w-full" />
-              </>
+              </div>
             ) : assets.length === 0 ? (
-              <p className="text-sm text-red-400 lg:col-span-2">
+              <Notice tone="danger">
                 Could not read assets from the chain{assetsError ? `: ${assetsError.message.split("\n")[0]}` : "."}
-              </p>
+              </Notice>
             ) : (
-              assets.map((a) => <AssetCard key={a.key} asset={a} now={now} />)
+              <>
+                <div className="grid gap-3 sm:gap-6 lg:grid-cols-2">
+                  {assets.map((a) => (
+                    <AssetCard key={a.key} asset={a} now={now} />
+                  ))}
+                </div>
+                <PricingPanel assets={assets} now={now} />
+              </>
             )}
           </section>
 
@@ -61,7 +69,7 @@ export function MarketView() {
 
           <section aria-label="Sell">
             <ConnectGate message="Connect your wallet to create or manage listings.">
-              <div className="grid gap-4 lg:grid-cols-2">
+              <div className="grid items-start gap-3 sm:gap-6 lg:grid-cols-2">
                 <CreateListingForm byKey={byKey} account={account} listings={listings.listings} />
                 <MyListings listings={listings.listings} byKey={byKey} address={account.address} />
               </div>
@@ -69,6 +77,6 @@ export function MarketView() {
           </section>
         </>
       )}
-    </div>
+    </PageShell>
   );
 }

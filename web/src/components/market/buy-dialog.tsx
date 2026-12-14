@@ -4,6 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 
 import { rWAMarketplaceAbi } from "@/abi";
+import { KeyValue } from "@/components/app/key-value";
+import { Panel } from "@/components/app/panel";
 import { TokenAmountInput } from "@/components/token-amount-input";
 import { Button } from "@/components/ui/button";
 import {
@@ -102,40 +104,20 @@ function BuyForm({
         }}
       />
 
-      <dl className="space-y-1 rounded-lg bg-muted/40 p-3 text-sm">
-        <div className="flex justify-between">
-          <dt className="text-muted-foreground">Cost (rounded up)</dt>
-          <dd className="font-medium tabular-nums">{cost !== undefined ? formatUsdc(cost, 6) : "—"}</dd>
-        </div>
-        <div className="flex justify-between">
-          <dt className="text-muted-foreground">Your USDC</dt>
-          <dd className="tabular-nums">{formatUsdc(usdcBalance)}</dd>
-        </div>
+      <Panel>
+        <KeyValue
+          label="Cost (rounded up)"
+          value={cost !== undefined ? formatUsdc(cost, 6) : "—"}
+          valueClassName="font-medium"
+        />
+        <KeyValue label="Your USDC" value={formatUsdc(usdcBalance)} />
         {asset?.fairValue !== undefined && (
-          <div className="flex justify-between">
-            <dt className="text-muted-foreground">Fair value / token</dt>
-            <dd className="tabular-nums">
-              {formatUsdc(asset.fairValue, 4)} (price {signedBps(premium)})
-            </dd>
-          </div>
+          <KeyValue
+            label="Fair value / token"
+            value={`${formatUsdc(asset.fairValue, 4)} (price ${signedBps(premium)})`}
+          />
         )}
-      </dl>
-
-      {blocker && (
-        <p className="text-xs text-amber-400" role="status">
-          {blocker}{" "}
-          {!isOwn && isConnected && !kyc?.isVerified && (
-            <Link href="/onboarding" className="underline underline-offset-2">
-              Go to Onboarding
-            </Link>
-          )}
-          {cost !== undefined && cost > usdcBalance && (
-            <Link href="/onboarding" className="underline underline-offset-2">
-              Get test USDC
-            </Link>
-          )}
-        </p>
-      )}
+      </Panel>
 
       <DialogFooter>
         <Button variant="outline" onClick={onClose} disabled={isPending}>
@@ -145,6 +127,22 @@ function BuyForm({
           {isPending ? "Confirming…" : "Approve & buy"}
         </Button>
       </DialogFooter>
+
+      {blocker && (
+        <p className="text-sm text-muted-foreground" role="status">
+          {blocker}{" "}
+          {!isOwn && isConnected && !kyc?.isVerified && (
+            <Link href="/onboarding" className="link">
+              Go to Onboarding
+            </Link>
+          )}
+          {cost !== undefined && cost > usdcBalance && (
+            <Link href="/onboarding" className="link">
+              Get test USDC
+            </Link>
+          )}
+        </p>
+      )}
     </>
   );
 }

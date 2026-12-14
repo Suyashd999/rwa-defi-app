@@ -38,6 +38,7 @@ export function Checklist({
     },
   ];
   const allDone = steps.every((s) => s.done);
+  const currentIndex = steps.findIndex((s) => !s.done);
 
   return (
     <Card>
@@ -45,20 +46,24 @@ export function Checklist({
         <CardTitle>Get started</CardTitle>
         <CardDescription>Three steps before you can trade.</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <ol className="space-y-3">
+      <CardContent className="flex flex-col gap-6">
+        <ol className="flex flex-col">
           {steps.map((s, i) => (
-            <li key={s.title} className="flex items-start gap-3">
+            <li
+              key={s.title}
+              aria-current={i === currentIndex ? "step" : undefined}
+              className="flex items-start gap-3 border-b border-border py-4 first:pt-0 last:border-0 last:pb-0"
+            >
               {s.done ? (
-                <CircleCheck className="mt-0.5 size-5 shrink-0 text-emerald-400" aria-label="Done" />
+                <CircleCheck className="mt-0.5 size-5 shrink-0 text-success" aria-label="Done" />
               ) : (
                 <Circle className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-label="Pending" />
               )}
               <div className="min-w-0 space-y-1">
-                <p className={cn("text-sm font-medium", s.done && "text-muted-foreground line-through decoration-1")}>
+                <p className={cn("text-base text-foreground", i === currentIndex && "font-medium")}>
                   {i + 1}. {s.title}
                 </p>
-                <div className="text-xs text-muted-foreground">{s.detail}</div>
+                <div className="text-sm text-foreground-soft">{s.detail}</div>
               </div>
             </li>
           ))}
@@ -67,7 +72,7 @@ export function Checklist({
           nativeButton={false}
           render={<Link href="/market" />}
           variant={allDone ? "default" : "outline"}
-          className="w-full"
+          className="w-full sm:w-fit"
         >
           {allDone ? "You are ready: go to Market" : "Browse the Market"} <ArrowRight />
         </Button>

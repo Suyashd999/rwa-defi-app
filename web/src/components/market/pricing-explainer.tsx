@@ -1,26 +1,50 @@
-import { Info } from "lucide-react";
+import type { ReactNode } from "react";
 
+import { Panel } from "@/components/app/panel";
 import type { AssetInfo } from "@/hooks/use-assets";
 import { formatBps, formatDuration, formatUsdc } from "@/lib/format";
 
 const YEAR_SECONDS = 365 * 86_400;
 
-/** "How we price this": the RiskEngine formula with the asset's live parameters plugged in. */
+/** "How we price this": one full-width panel under the asset cards, the RiskEngine formula per asset with live parameters. */
+export function PricingPanel({ assets, now }: { assets: AssetInfo[]; now: bigint }) {
+  if (assets.length === 0) return null;
+  return (
+    <Panel title="How we price this">
+      <div className="grid gap-6 lg:grid-cols-2">
+        {assets.map((a) => (
+          <PricingExplainer key={a.key} asset={a} now={now} />
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
+function Block({ symbol, children }: { symbol: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0 space-y-2">
+      <p className="text-sm font-medium text-foreground">{symbol}</p>
+      {children}
+    </div>
+  );
+}
+
+/** The RiskEngine formula for one asset with its live parameters plugged in. */
 export function PricingExplainer({ asset, now }: { asset: AssetInfo; now: bigint }) {
   const { config } = asset;
 
   if (config.kind === 1) {
     const age = asset.spot.updatedAt > 0n && now > asset.spot.updatedAt ? now - asset.spot.updatedAt : 0n;
     return (
-      <Box>
-        <p className="font-mono text-xs">FairValue = spot price (≤ maxPriceAge old)</p>
-        <p className="text-xs text-muted-foreground">
+      <Block symbol={asset.symbol}>
+        <p className="type-mono break-words">FairValue = spot price (≤ maxPriceAge old)</p>
+        <p className="text-sm">
           Spot price {formatUsdc(asset.spot.usdPerToken, 2)} per token
           {asset.spot.updatedAt > 0n && <>, pushed {formatDuration(age)} ago</>}. Valid for{" "}
           {formatDuration(config.maxPriceAge)} after each push; an older price is stale and the asset cannot be priced
           until a feeder updates it. Each push may move the price at most ±20% unless a risk admin overrides.
         </p>
-      </Box>
+      </Block>
     );
   }
 
@@ -39,39 +63,28 @@ export function PricingExplainer({ asset, now }: { asset: AssetInfo; now: bigint
   const f4 = (n: number) => n.toFixed(4);
 
   return (
-    <Box>
-      <p className="font-mono text-xs">FairValue = Face × (1 − PD × LGD) / (1 + r × t/365)</p>
+    <Block symbol={asset.symbol}>
+      <p className="type-mono break-words">FairValue = Face × (1 − PD × LGD) / (1 + r × t/365)</p>
       {settled ? (
-        <p className="text-xs text-muted-foreground">Settled: the asset redeems at face value ({formatUsdc(asset.faceValuePerToken, 4)}).</p>
+        <p className="text-sm">Settled: the asset redeems at face value ({formatUsdc(asset.faceValuePerToken, 4)}).</p>
       ) : (
         <>
-          <p className="font-mono text-xs text-muted-foreground">
+          <p className="type-mono break-words">
             = ${f4(face)} × (1 − {formatBps(pdBps)} × {formatBps(config.lgdBps)}) / (1 + {formatBps(config.discountRateBps)} ×{" "}
             {days.toFixed(2)}/365)
           </p>
-          <p className="font-mono text-xs text-muted-foreground">
+          <p className="type-mono break-words">
             = ${f4(face)} × {f4(survival)} / {f4(timeDiscount)} ={" "}
-            <span className="font-semibold text-foreground">
+            <span className="font-medium">
               {asset.fairValue !== undefined ? formatUsdc(asset.fairValue, 4) : "—"}
             </span>
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm">
             PD = probability of default, LGD = loss given default, r = annual discount rate, t = days to maturity
             {secs === 0 && " (matured: t = 0)"}.{defaulted && " Defaulted assets use PD = 100%."}
           </p>
         </>
       )}
-    </Box>
-  );
-}
-
-function Box({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="space-y-1 rounded-lg bg-muted/40 p-3">
-      <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        <Info className="size-3.5" /> How we price this
-      </p>
-      {children}
-    </div>
+    </Block>
   );
 }

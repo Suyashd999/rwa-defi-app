@@ -2,13 +2,13 @@
 
 import { useReadContract } from "wagmi";
 import { keccak256, toHex } from "viem";
-import { FlaskConical, ShieldCheck } from "lucide-react";
 
 import { complianceRegistryAbi } from "@/abi";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { KeyValue, KeyValueGrid } from "@/components/app/key-value";
+import { Notice } from "@/components/app/notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { KycInfo } from "@/hooks/use-account-data";
 import { useDeployment } from "@/hooks/use-deployment";
@@ -24,10 +24,10 @@ type Props = {
 };
 
 function StatusBadge({ kyc }: { kyc: KycInfo }) {
-  if (kyc.isSystem) return <Badge className="bg-sky-500/15 text-sky-300">System address</Badge>;
-  if (kyc.isVerified) return <Badge className="bg-emerald-500/15 text-emerald-400">Verified</Badge>;
-  if (kyc.isExpired) return <Badge variant="destructive">Expired</Badge>;
-  return <Badge variant="destructive">Not verified</Badge>;
+  if (kyc.isSystem) return <Badge variant="info">System address</Badge>;
+  if (kyc.isVerified) return <Badge variant="success">Verified</Badge>;
+  if (kyc.isExpired) return <Badge variant="danger">Expired</Badge>;
+  return <Badge variant="danger">Not verified</Badge>;
 }
 
 /** KYC status + the clearly labelled testnet self-attest shortcut. */
@@ -61,83 +61,91 @@ export function KycStatusCard({ address, kyc, isLoading }: Props) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <ShieldCheck className="size-5 text-muted-foreground" /> Identity verification
-          {kyc && <span className="ml-auto"><StatusBadge kyc={kyc} /></span>}
-        </CardTitle>
+        <CardTitle>Identity verification</CardTitle>
         <CardDescription>
           Asset tokens can only be held and traded by verified wallets (ComplianceRegistry).
         </CardDescription>
+        {kyc && (
+          <CardAction>
+            <StatusBadge kyc={kyc} />
+          </CardAction>
+        )}
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="flex flex-col gap-4">
         {isLoading || !kyc ? (
           <Skeleton className="h-16 w-full" />
         ) : (
-          <dl className="grid grid-cols-2 gap-3 text-sm">
-            <div>
-              <dt className="text-xs uppercase tracking-wide text-muted-foreground">Status</dt>
-              <dd className="font-medium">
-                {kyc.isSystem
+          <KeyValueGrid columns={2}>
+            <KeyValue
+              layout="stacked"
+              label="Status"
+              value={
+                kyc.isSystem
                   ? "System address (always verified)"
                   : kyc.isVerified
                     ? "Verified"
                     : kyc.isExpired
                       ? "Expired: renew to keep trading"
-                      : "Not verified"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs uppercase tracking-wide text-muted-foreground">Expires</dt>
-              <dd className="font-medium">
-                {kyc.isSystem ? "Never" : kyc.expiresAt === 0n ? "—" : formatDate(kyc.expiresAt, { time: true })}
-                {!kyc.isSystem && kyc.isVerified && (
-                  <span className="block text-xs font-normal text-muted-foreground">
-                    in {formatDuration(kyc.expiresAt > now ? kyc.expiresAt - now : 0n)}
-                  </span>
-                )}
-              </dd>
-            </div>
+                      : "Not verified"
+              }
+            />
+            <KeyValue
+              layout="stacked"
+              label="Expires"
+              value={
+                <>
+                  {kyc.isSystem ? "Never" : kyc.expiresAt === 0n ? "—" : formatDate(kyc.expiresAt, { time: true })}
+                  {!kyc.isSystem && kyc.isVerified && (
+                    <span className="block text-sm text-foreground-soft">
+                      in {formatDuration(kyc.expiresAt > now ? kyc.expiresAt - now : 0n)}
+                    </span>
+                  )}
+                </>
+              }
+            />
             {hasClaim && (
-              <div className="col-span-2">
-                <dt className="text-xs uppercase tracking-wide text-muted-foreground">Claim hash</dt>
-                <dd>
-                  <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs" title={kyc.claimHash}>
+              <KeyValue
+                layout="stacked"
+                label="Claim hash"
+                className="col-span-2"
+                value={
+                  <code className="type-mono rounded-sm bg-secondary px-2 py-1" title={kyc.claimHash}>
                     {shortHash(kyc.claimHash, 8)}
                   </code>
-                </dd>
-              </div>
+                }
+              />
             )}
-          </dl>
+          </KeyValueGrid>
         )}
 
-        <div className="space-y-3 rounded-lg border border-dashed border-amber-500/40 bg-amber-500/5 p-3">
-          <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-amber-400">
-            <FlaskConical className="size-3.5" /> Testnet shortcut
-          </p>
-          {selfAttestEnabled === false ? (
-            <Alert>
-              <AlertTitle>Self-attestation is disabled on this deployment</AlertTitle>
-              <AlertDescription>
-                An account holding the KYC_ADMIN role must approve your wallet (<code>setKYC</code>, via the Admin tab)
-                before you can trade. Share your address with an admin: <code className="break-all">{address}</code>
-              </AlertDescription>
-            </Alert>
-          ) : (
-            <>
-              <p className="text-sm text-muted-foreground">
-                Attest to your own identity for 30 days with one transaction. This is a demo convenience only:
-                production uses off-chain KYC and approval by a KYC_ADMIN.
-              </p>
+        {selfAttestEnabled === false ? (
+          <Notice tone="warning" title="Self-attestation is disabled on this deployment">
+            An account holding the KYC_ADMIN role must approve your wallet (<code className="type-mono">setKYC</code>,
+            via the Admin tab) before you can trade. Share your address with an admin:{" "}
+            <code className="type-mono break-all">{address}</code>
+          </Notice>
+        ) : (
+          <Notice
+            tone="warning"
+            title="Testnet shortcut"
+            action={
               <Button
                 variant={kyc?.isVerified ? "outline" : "default"}
                 disabled={isPending || selfAttestEnabled === undefined}
                 onClick={selfAttest}
               >
-                {isPending ? "Confirming…" : kyc?.isVerified && !kyc.isSystem ? "Renew self-attestation (testnet)" : "Testnet self-attest"}
+                {isPending
+                  ? "Confirming…"
+                  : kyc?.isVerified && !kyc.isSystem
+                    ? "Renew self-attestation (testnet)"
+                    : "Testnet self-attest"}
               </Button>
-            </>
-          )}
-        </div>
+            }
+          >
+            Attest to your own identity for 30 days with one transaction. This is a demo convenience only: production
+            uses off-chain KYC and approval by a KYC_ADMIN.
+          </Notice>
+        )}
       </CardContent>
     </Card>
   );
