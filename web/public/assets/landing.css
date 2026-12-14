@@ -26,6 +26,9 @@
 @media (max-width: 639px) {
   #compliance > .wrap.grid, #demo > .wrap.grid { row-gap: var(--s-6); }
   #risk > .wrap.grid { row-gap: var(--s-5); }
+  /* the demo stacks to about two phone screens (1,635px at 390x844): hold it to exactly two (the kit's --hm), so its
+     last screen ends on the section's foot and no strip of the dark footer shows under the card */
+  #demo { --hm: 2; }
 }
 /* the pricing card is as tall as its words' column would need on a screen: 1:1, not the split's 5:4 */
 @media (min-width: 1024px) { .pr-frame { --ratio: 100%; } }
@@ -193,6 +196,12 @@ footer.closing.footer--dark > .wrap { row-gap: var(--s-7); }
 }
 .kc__btn--primary { background: var(--p-ink); color: var(--p-bg); }
 @media (max-width: 639px) { .cmp__panel { --p-h: 260px; } }
+/* a phone: the hub draws icons alone, so a list under it names each one (hidden from 640px, where the diagram's own labels show) */
+.cmp > .cmp__key { margin: var(--s-3) 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); font-size: var(--t-body); line-height: 24px; color: var(--ink); }
+.cmp__key li { display: inline-flex; align-items: center; gap: var(--s-2); }
+.cmp__key img { display: block; width: 20px; height: 20px; }
+.cmp__key b { font-weight: 500; }
+@media (min-width: 640px) { .cmp > .cmp__key { display: none; } }
 
 /* ---------------------------------------------------------------- lending (dark band): the lifecycle diagram fills what the head leaves */
 .lc-head { row-gap: var(--s-4); margin-bottom: var(--s-8); }

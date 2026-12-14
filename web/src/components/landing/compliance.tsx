@@ -19,6 +19,15 @@ const HUB = {
   motion: { pulse: "none" },
 };
 
+// The hub's names for a phone, in the diagram's reading order: the centre, then what it checks.
+const KEY = [
+  ["shield-check", "ComplianceRegistry"],
+  ["file-text", "INV-ACME"],
+  ["coins", "GOLD-1G"],
+  ["store", "Marketplace"],
+  ["landmark", "Lending vault"],
+];
+
 export function Compliance() {
   return (
     <section className="section" id="compliance" aria-labelledby="compliance-h">
@@ -35,6 +44,16 @@ export function Compliance() {
             <div className="panel cmp__panel">
               <div className="dg" data-diagram={JSON.stringify(HUB)} />
             </div>
+            {/* a phone draws the hub as icons alone, so the same five names are listed under it (hidden from 640px) */}
+            <ul className="cmp__key" aria-hidden="true">
+              {KEY.map(([icon, label]) => (
+                <li key={label}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/assets/icons/ui-${icon}.svg`} alt="" width={20} height={20} />
+                  <b>{label}</b>
+                </li>
+              ))}
+            </ul>
           </article>
         </div>
         <div className="group">
