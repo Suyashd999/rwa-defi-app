@@ -482,6 +482,15 @@
   min-width: 44px;
 }
 
+/* RainbowKit connect and account buttons wherever they render (header, empty states, checklist): the tonal
+   button tokens, not RainbowKit's bold weight and drop shadow, and the 44px tap target */
+button[data-testid="rk-connect-button"],
+button[data-testid="rk-account-button"] {
+  min-height: 44px;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+}
+
 /* Sonner: pending-transaction spinner stays; everything else is static */
 [data-sonner-toast] {
   font-family: var(--font-geist-sans), "Geist", system-ui, sans-serif;
