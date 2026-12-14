@@ -91,6 +91,7 @@ export function ActivitySection() {
         </div>
       ) : (
         <>
+          <div className="hidden md:block">
           <DataTable bare aria-label="Activity" className={TABLE_EDGE}>
             <TableHeader>
               <TableRow>
@@ -121,6 +122,24 @@ export function ActivitySection() {
               ))}
             </TableBody>
           </DataTable>
+          </div>
+          <ul aria-label="Activity" className="md:hidden">
+            {visible.map((item) => (
+              <li key={item.id} className="space-y-1 border-b border-border px-(--card-spacing) py-3 last:border-0">
+                <p className="text-sm">{item.label}</p>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <Badge variant="neutral">{contextLabel(item)}</Badge>
+                  <span className="text-sm tabular-nums text-muted-foreground">
+                    {item.timestamp === undefined ? "—" : formatDate(item.timestamp, { time: true })}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
+                  <span className="tabular-nums">Block {item.blockNumber.toString()}</span>
+                  <TxLink chainId={chainId} hash={item.txHash} />
+                </div>
+              </li>
+            ))}
+          </ul>
           {items.length > shown && (
             <div className="mt-4 flex justify-center px-(--card-spacing)">
               <Button variant="secondary" size="sm" onClick={() => setShown((n) => n + PAGE)}>

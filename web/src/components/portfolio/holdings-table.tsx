@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 
 import { BlockCard, TABLE_EDGE } from "./block-card";
 import type { HoldingRow, PortfolioSummary } from "./compute";
-import { StalePrice } from "./metric";
+import { Metric, StalePrice } from "./metric";
 import { RedeemButton } from "./redeem-button";
 
 const NUM = "text-right tabular-nums";
@@ -94,6 +94,72 @@ function UsdcRow({ balance }: { balance: bigint }) {
   );
 }
 
+
+/** Phone layout (under 768): one card per asset, so no figure and no action sits behind a sideways scroll. */
+function AssetCard({ h }: { h: HoldingRow }) {
+  const { info } = h;
+  const hasFace = info.faceValuePerToken > 0n;
+  const discount = info.discountToFaceBps;
+  return (
+    <li className="space-y-4 border-b border-border px-(--card-spacing) py-4 last:border-0">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="font-medium">{h.symbol}</div>
+          <div className="text-xs text-muted-foreground">{info.config.kindLabel}</div>
+        </div>
+        <AssetStatusBadge status={info.status} />
+      </div>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-4">
+        <Metric label="Wallet">{qty(h.wallet)}</Metric>
+        <Metric label="Locked in vault">
+          {h.locked === 0n ? (
+            DASH
+          ) : (
+            <Link href="/vault" className="link">
+              {formatToken(h.locked)}
+            </Link>
+          )}
+        </Metric>
+        <Metric label="Total owned">{formatToken(h.total)}</Metric>
+        <Metric label="Position value">
+          {h.value === undefined ? h.total === 0n ? formatUsdc(0n) : <StalePrice /> : formatUsdc(h.value)}
+        </Metric>
+        <Metric label="Fair value / token">
+          {h.fairValue === undefined ? <StalePrice /> : formatUsdc(h.fairValue, 4)}
+        </Metric>
+        <Metric
+          label="Face · discount"
+          hint={hasFace ? (discount === undefined ? "—" : `${formatBps(discount, 1)} discount`) : undefined}
+        >
+          {hasFace ? formatUsdc(info.faceValuePerToken, 4) : <span className="text-sm text-muted-foreground">No face value</span>}
+        </Metric>
+        <Metric label="Maturity">{formatDate(info.maturity)}</Metric>
+      </div>
+      <RedeemButton h={h} className="w-full md:w-auto" />
+    </li>
+  );
+}
+
+function UsdcCard({ balance }: { balance: bigint }) {
+  return (
+    <li className="space-y-4 border-b border-border px-(--card-spacing) py-4 last:border-0">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="font-medium">USDC</div>
+          <div className="text-xs text-muted-foreground">Cash</div>
+        </div>
+        <Badge variant="neutral">Stablecoin</Badge>
+      </div>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-4">
+        <Metric label="Wallet">{formatFixed(balance, 6, 2)}</Metric>
+        <Metric label="Total owned">{formatFixed(balance, 6, 2)}</Metric>
+        <Metric label="Fair value / token">{formatUsdc(1_000_000n, 4)}</Metric>
+        <Metric label="Position value">{formatUsdc(balance)}</Metric>
+      </div>
+    </li>
+  );
+}
+
 export function HoldingsTable({ summary, loading }: { summary: PortfolioSummary; loading: boolean }) {
   const holdingsTotal = summary.usdc + summary.assetValue;
   return (
@@ -109,6 +175,8 @@ export function HoldingsTable({ summary, loading }: { summary: PortfolioSummary;
           <Skeleton className="h-12 w-full" />
         </div>
       ) : (
+        <>
+        <div className="hidden md:block">
         <DataTable bare aria-label="Holdings" className={TABLE_EDGE}>
           <TableHeader>
             <TableRow>
@@ -149,6 +217,25 @@ export function HoldingsTable({ summary, loading }: { summary: PortfolioSummary;
             </TableRow>
           </TableFooter>
         </DataTable>
+        </div>
+        <div className="md:hidden">
+          <ul aria-label="Holdings">
+            {summary.holdings.map((h) => (
+              <AssetCard key={h.key} h={h} />
+            ))}
+            <UsdcCard balance={summary.usdc} />
+          </ul>
+          <div className="flex items-baseline justify-between gap-4 border-t border-line-strong px-(--card-spacing) pt-4 font-medium">
+            <span>Total holdings</span>
+            <span className="tabular-nums">{formatUsdc(holdingsTotal)}</span>
+          </div>
+          {summary.unpriced.length > 0 && (
+            <p className="px-(--card-spacing) pt-1 text-sm text-warning">
+              Excludes {summary.unpriced.map((h) => h.symbol).join(", ")} (price stale)
+            </p>
+          )}
+        </div>
+        </>
       )}
     </BlockCard>
   );

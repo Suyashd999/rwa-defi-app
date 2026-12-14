@@ -15,7 +15,11 @@ function debtTone(s: PortfolioSummary): StatTone {
   return level === "danger" ? "bad" : level === "caution" ? "warn" : "default";
 }
 
-/** Net worth leads: full row below 1280, then the four supporting figures 2 by 2; five across from 1280. */
+/**
+ * Net worth leads on a row of its own at every width, so a seven-digit figure never shares a cramped tile. The four
+ * supporting figures sit 2 by 2 from 640 (one column on phones) and four across from 1280, at the 24px figure size so
+ * a value like $1,064,800.00 stays on one line in the narrowest tile.
+ */
 export function SummaryStats({
   summary,
   vault,
@@ -30,7 +34,10 @@ export function SummaryStats({
   const positions = summary.holdings.filter((h) => h.locked > 0n).length;
   const unpriced = summary.unpriced.length;
   return (
-    <StatGrid columns={5} featured>
+    <StatGrid
+      columns={2}
+      className="max-sm:grid-cols-1 xl:grid-cols-4 [&>*:first-child]:col-span-full [&_.type-stat]:text-2xl [&_.type-stat]:leading-7"
+    >
       <StatCard
         size="lg"
         label="Net worth"

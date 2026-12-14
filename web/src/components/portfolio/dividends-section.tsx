@@ -8,6 +8,7 @@ import { defiLendingVaultAbi, rWAAssetTokenAbi } from "@/abi";
 import { useTx } from "@/hooks/use-tx";
 import { useDeployment } from "@/hooks/use-deployment";
 import { formatUsdc } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 import { BlockCard, TABLE_EDGE } from "./block-card";
 import type { DividendRow, PortfolioSummary } from "./compute";
@@ -17,14 +18,16 @@ function ClaimCell({
   label,
   pending,
   onClaim,
+  className,
 }: {
   amount: bigint;
   label: string;
   pending: boolean;
   onClaim: () => void;
+  className?: string;
 }) {
   return (
-    <div className="flex items-center justify-end gap-3">
+    <div className={cn("flex items-center justify-end gap-3", className)}>
       <span className={amount > 0n ? "font-medium tabular-nums text-success" : "tabular-nums text-muted-foreground"}>
         {formatUsdc(amount)}
       </span>
@@ -65,6 +68,8 @@ export function DividendsSection({ summary, loading }: { summary: PortfolioSumma
       {loading ? (
         <Skeleton className="mx-(--card-spacing) h-24" />
       ) : (
+        <>
+        <div className="hidden md:block">
         <DataTable bare aria-label="Dividends" className={TABLE_EDGE}>
           <TableHeader>
             <TableRow>
@@ -97,6 +102,35 @@ export function DividendsSection({ summary, loading }: { summary: PortfolioSumma
             ))}
           </TableBody>
         </DataTable>
+        </div>
+        <ul aria-label="Dividends" className="md:hidden">
+          {summary.dividends.map((d) => (
+            <li key={d.key} className="space-y-3 border-b border-border px-(--card-spacing) py-4 last:border-0">
+              <div className="font-medium">{d.symbol}</div>
+              <div className="space-y-1">
+                <p className="type-label">Wallet tokens</p>
+                <ClaimCell
+                  className="justify-between"
+                  amount={d.tokenClaimable}
+                  label={`Claim ${d.symbol} wallet dividends`}
+                  pending={isPending}
+                  onClaim={() => void claimToken(d)}
+                />
+              </div>
+              <div className="space-y-1">
+                <p className="type-label">Locked collateral (vault)</p>
+                <ClaimCell
+                  className="justify-between"
+                  amount={d.vaultClaimable}
+                  label={`Claim ${d.symbol} vault dividends`}
+                  pending={isPending}
+                  onClaim={() => void claimVault(d)}
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
+        </>
       )}
     </BlockCard>
   );

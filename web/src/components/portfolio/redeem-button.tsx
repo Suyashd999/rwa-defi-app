@@ -16,13 +16,13 @@ import { formatToken, formatUsdc, TOKEN_DECIMALS, WAD } from "@/lib/format";
 import type { HoldingRow } from "./compute";
 
 /** Settled assets can be redeemed 1:face by any holder: RWAAssetToken.redeem(amount) burns tokens, pays USDC. */
-export function RedeemButton({ h }: { h: HoldingRow }) {
+export function RedeemButton({ h, className }: { h: HoldingRow; className?: string }) {
   const [open, setOpen] = useState(false);
   const { info } = h;
   if (info.status !== 3 || h.wallet === 0n) return null;
   return (
     <>
-      <Button size="sm" onClick={() => setOpen(true)}>
+      <Button size="sm" className={className} onClick={() => setOpen(true)}>
         Redeem at par
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
