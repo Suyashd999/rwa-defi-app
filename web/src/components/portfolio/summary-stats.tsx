@@ -1,5 +1,6 @@
 import { Coins, Landmark, PiggyBank, ShieldCheck, Wallet } from "lucide-react";
 
+import { StatGrid } from "@/components/app/stat-grid";
 import { StatCard, type StatTone } from "@/components/stat-card";
 import type { VaultStats } from "@/hooks/use-account-data";
 import { formatBps, formatFixed, formatHf, formatUsdc } from "@/lib/format";
@@ -14,6 +15,7 @@ function debtTone(s: PortfolioSummary): StatTone {
   return level === "danger" ? "bad" : level === "caution" ? "warn" : "default";
 }
 
+/** Net worth leads: full row below 1280, then the four supporting figures 2 by 2; five across from 1280. */
 export function SummaryStats({
   summary,
   vault,
@@ -28,22 +30,22 @@ export function SummaryStats({
   const positions = summary.holdings.filter((h) => h.locked > 0n).length;
   const unpriced = summary.unpriced.length;
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+    <StatGrid columns={5} featured>
       <StatCard
+        size="lg"
         label="Net worth"
         icon={<Wallet />}
         loading={loading}
         value={formatUsdc(summary.netWorth)}
         sub={
           unpriced > 0 ? (
-            <span className="text-amber-400">
+            <span className="text-warning">
               Excludes {summary.unpriced.map((h) => h.symbol).join(", ")} (price stale)
             </span>
           ) : (
             "Wallet + collateral + lending + dividends − debt"
           )
         }
-        className="lg:col-span-1"
       />
       <StatCard
         label="Total collateral"
@@ -79,6 +81,6 @@ export function SummaryStats({
             : `${formatBps(vault?.supplyAprBps)} supply APR · ${formatFixed(shares, 6, 2)} shares`
         }
       />
-    </div>
+    </StatGrid>
   );
 }

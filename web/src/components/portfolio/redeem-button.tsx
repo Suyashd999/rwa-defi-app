@@ -3,6 +3,8 @@
 import { useState } from "react";
 
 import { rWAAssetTokenAbi } from "@/abi";
+import { KeyValue } from "@/components/app/key-value";
+import { Panel } from "@/components/app/panel";
 import { TokenAmountInput } from "@/components/token-amount-input";
 import { Button } from "@/components/ui/button";
 import {
@@ -77,23 +79,21 @@ function RedeemForm({ h, onClose }: { h: HoldingRow; onClose: () => void }) {
           setAmount(p);
         }}
       />
-      <dl className="space-y-1 rounded-lg bg-muted/40 p-3 text-sm">
-        <div className="flex justify-between">
-          <dt className="text-muted-foreground">Wallet balance</dt>
-          <dd className="tabular-nums">{formatToken(h.wallet, 4)} {h.symbol}</dd>
-        </div>
-        <div className="flex justify-between">
-          <dt className="text-muted-foreground">You receive</dt>
-          <dd className="font-medium tabular-nums">{paid !== undefined ? formatUsdc(paid) : "—"}</dd>
-        </div>
-      </dl>
+      <Panel>
+        <KeyValue label="Wallet balance" value={`${formatToken(h.wallet, 4)}\u00a0${h.symbol}`} />
+        <KeyValue
+          label="You receive"
+          value={paid !== undefined ? formatUsdc(paid) : "—"}
+          valueClassName="font-medium"
+        />
+      </Panel>
       {blocker && (
-        <p className="text-xs text-amber-400" role="status">
+        <p className="text-sm text-warning" role="status">
           {blocker}
         </p>
       )}
       <DialogFooter>
-        <Button variant="outline" onClick={onClose} disabled={isPending}>
+        <Button variant="secondary" onClick={onClose} disabled={isPending}>
           Cancel
         </Button>
         <Button onClick={() => void submit()} disabled={blocker !== undefined || isPending}>
