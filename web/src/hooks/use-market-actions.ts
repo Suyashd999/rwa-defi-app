@@ -67,7 +67,7 @@ const t0 = (eventName: string) => encodeEventTopics({ abi: rWAMarketplaceAbi, ev
  * Listings created by `seller` that are not cancelled (remaining may be 0 when fully filled), with their fills.
  * Newest listing first.
  */
-export function useSellerListings(seller: Address | undefined): { listings: SellerListing[]; isLoading: boolean } {
+export function useSellerListings(seller: Address | undefined): { listings: SellerListing[]; isLoading: boolean; error: Error | null } {
   const { deployment, chainId, isSupported } = useDeployment();
   const client = usePublicClient({ chainId });
   const q = useQuery({
@@ -96,10 +96,10 @@ export function useSellerListings(seller: Address | undefined): { listings: Sell
       }
       const events = parseEventLogs({ abi, logs: fillLogs, strict: false });
       const times = await blockTimestamps(c, events.map((e) => e.blockHash).filter((h): h is Hex => !!h));
-      const state = await c.multicall({
-        contracts: ids.map((id) => ({ address: deployment.RWAMarketplace, abi: rWAMarketplaceAbi, functionName: "listings", args: [id] }) as const),
-        allowFailure: false,
-      });
+      // Plain reads, not client.multicall: the local anvil chain has no Multicall3 deployment, so multicall throws there.
+      const state = await Promise.all(
+        ids.map((id) => c.readContract({ address: deployment.RWAMarketplace, abi: rWAMarketplaceAbi, functionName: "listings", args: [id] })),
+      );
       const out: SellerListing[] = [];
       listed.forEach((l, i) => {
         const [s, , remaining] = state[i] as readonly [Address, Address, bigint, bigint];
@@ -120,5 +120,5 @@ export function useSellerListings(seller: Address | undefined): { listings: Sell
       return out.sort((a, b) => (a.id === b.id ? 0 : a.id > b.id ? -1 : 1));
     },
   });
-  return { listings: q.data ?? [], isLoading: !!seller && isSupported && q.isLoading };
+  return { listings: q.data ?? [], isLoading: !!seller && isSupported && q.isLoading, error: q.error };
 }

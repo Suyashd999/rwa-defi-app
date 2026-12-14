@@ -53,7 +53,7 @@ function IssuerContent() {
   const { applications, isLoading, error } = useApplications(address ? { issuer: address } : undefined);
   const mine = useMemo(() => (address ? applications : []), [address, applications]);
   const ctxById = useGuardCtxMap(mine);
-  const { listings, isLoading: listingsLoading } = useSellerListings(address);
+  const { listings, isLoading: listingsLoading, error: listingsError } = useSellerListings(address);
 
   const [prefill, setPrefill] = useState<{ key: number; value: WorkOrderPrefill } | undefined>();
   const formRef = useRef<HTMLDivElement>(null);
@@ -106,6 +106,12 @@ function IssuerContent() {
           selectedId={selectedId}
           onSubmitAgain={submitAgain}
         />
+      )}
+
+      {status !== "None" && listingsError && (
+        <p className="text-sm text-red-400" role="alert">
+          Could not load your marketplace listings: {listingsError.message.split("\n")[0]}
+        </p>
       )}
 
       {status !== "None" && (
