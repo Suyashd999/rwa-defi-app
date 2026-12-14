@@ -122,14 +122,14 @@ export function RunbookPanel({ inv, chain }: { inv: AssetInfo | undefined; chain
                   <p className="text-base font-medium text-foreground">{s.title}</p>
                   <p className="type-label">{s.who}</p>
                 </div>
-                <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                <div className="flex flex-wrap gap-x-4 gap-y-6 py-2 text-sm">
                   {s.where.map((w) =>
                     w.internal ? (
-                      <Link key={w.label} href={w.href} className="link">
+                      <Link key={w.label} href={w.href} className="link relative after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']">
                         {w.label}
                       </Link>
                     ) : (
-                      <a key={w.label} href={w.href} className="link">
+                      <a key={w.label} href={w.href} className="link relative after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']">
                         {w.label}
                       </a>
                     ),
