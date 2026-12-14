@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 /** MockUSDC.faucet caps each call at 10,000 USDC (6dp). */
 export const FAUCET_MAX = 10_000n * 10n ** 6n;
 
-/** The wallet's USDC balance: top-right of the card from sm up, on its own line above the field below sm. */
+/** The wallet's USDC balance, one element on its own line above the field (a single node, so tests and screen readers see it once). */
 function BalanceLine({ balance, isLoading, className }: { balance: bigint; isLoading: boolean; className?: string }) {
   return (
     <span className={cn("flex items-baseline gap-2 text-sm text-foreground-soft", className)}>
@@ -55,14 +55,13 @@ export function FaucetCard({ balance, isLoading }: { balance: bigint; isLoading:
     <FormPanel
       title="Test USDC faucet"
       description={`Mock USDC has no value. Request up to ${formatUsdc(FAUCET_MAX, 0)} per call, as often as you like.`}
-      role={<BalanceLine className="max-sm:hidden" balance={balance} isLoading={isLoading} />}
       actions={
         <Button disabled={blocker !== undefined || isPending} onClick={() => void mint()}>
           {isPending ? "Confirming…" : "Get test USDC"}
         </Button>
       }
     >
-      <BalanceLine className="sm:hidden" balance={balance} isLoading={isLoading} />
+      <BalanceLine balance={balance} isLoading={isLoading} />
       <TokenAmountInput
         label="Amount"
         value={text}
