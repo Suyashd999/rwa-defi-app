@@ -111,6 +111,8 @@ export function ActingAsPanel({ applications, ctxById }: { applications: Applica
   const primary = items.filter((i) => i.primary);
   const secondary = items.filter((i) => !i.primary);
   const persona = personaOf(address, chainId);
+  // ComplianceRegistry.isVerified already checks expiry against block.timestamp; isExpired is the chain-time view.
+  const needsKyc = !kyc || !kyc.isVerified || kyc.isExpired;
 
   return (
     <Card data-testid="acting-as">
@@ -158,8 +160,12 @@ export function ActingAsPanel({ applications, ctxById }: { applications: Applica
             <div className="space-y-2">
               <p className="text-xs text-muted-foreground">Nothing is waiting on this wallet. Useful entry points:</p>
               <ul className="grid gap-1.5" data-testid="next-actions">
-                <EntryLink href="/issuer" label="Apply as issuer" reason="Companies with a work order owed to them start here." />
-                <EntryLink href="/onboarding" label="Verify wallet" reason="KYC (testnet self-attest) unlocks every role." />
+                {(ob.issuerStatus === "None" || ob.issuerStatus === "Rejected") && (
+                  <EntryLink href="/issuer" label="Apply as issuer" reason="Companies with a work order owed to them start here." />
+                )}
+                {needsKyc && (
+                  <EntryLink href="/onboarding" label="Verify wallet" reason="KYC (testnet self-attest) unlocks every role." />
+                )}
                 <EntryLink href="/market" label="Browse market" reason="Buy tokenized work orders at a discount." />
               </ul>
             </div>
