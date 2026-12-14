@@ -1,5 +1,6 @@
 /** Pure helpers for the validator review desk (ONBOARDING-SPEC 6.4). No React, no I/O. */
 import type { Application, AppState } from "@/lib/onboarding";
+import { MSG, notAvailable, type GuardCtx, type GuardResult } from "@/lib/onboarding-guards";
 
 export type ReviewTab = "queue" | "mine" | "all";
 
@@ -49,4 +50,16 @@ export function parseAppParam(v: string | null): bigint | undefined {
   if (!v || !/^\d{1,20}$/.test(v)) return undefined;
   const id = BigInt(v);
   return id > 0n ? id : undefined;
+}
+
+/**
+ * Role before state for the validator decisions (approve / request changes / reject). The shared guard mirrors
+ * the contract's C31 order (state first), so a wallet with no review role looking at a Submitted application would
+ * be told "Not available while the application is Submitted." This swaps that state reason for the role reason
+ * when the wallet is not a validator. Every other reason (connect, loading, revoked claimer, ...) passes through,
+ * and the action stays blocked either way.
+ */
+export function roleBeforeState(g: GuardResult, app: Pick<Application, "state">, ctx: Pick<GuardCtx, "isValidator">): GuardResult {
+  if (g.ok || ctx.isValidator) return g;
+  return g.reason === notAvailable(app.state) ? { ok: false, reason: MSG.onlyValidators } : g;
 }

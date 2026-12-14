@@ -43,7 +43,7 @@ import {
 import { guards, MSG, type GuardCtx, type GuardResult } from "@/lib/onboarding-guards";
 
 import { ApproveDialog } from "./approve-dialog";
-import { countByState, isConflicted } from "./review-logic";
+import { countByState, isConflicted, roleBeforeState } from "./review-logic";
 import { inputsFromParams, parseRiskInputs, type RiskInputs } from "./risk-form-math";
 import { RiskParamsForm } from "./risk-params-form";
 
@@ -91,10 +91,10 @@ function DetailBody({ app, allApps, now }: { app: Application; allApps: Applicat
 
   const claimG = guards.claim(app, ctx);
   const releaseG = guards.release(app, ctx);
-  const requestG = guards.requestChanges(app, ctx);
-  const rejectG = guards.reject(app, ctx);
+  const requestG = roleBeforeState(guards.requestChanges(app, ctx), app, ctx);
+  const rejectG = roleBeforeState(guards.reject(app, ctx), app, ctx);
   const cancelG = guards.cancel(app, ctx);
-  const approveBase = guards.approve(app, { ...ctx, riskParams: parsed.params });
+  const approveBase = roleBeforeState(guards.approve(app, { ...ctx, riskParams: parsed.params }), app, ctx);
   const approveG: GuardResult = !approveBase.ok
     ? approveBase
     : parsed.firstError

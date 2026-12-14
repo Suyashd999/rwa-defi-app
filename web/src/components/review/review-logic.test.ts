@@ -3,7 +3,9 @@ import type { Address } from "viem";
 
 import { APP_STATES, type Application, type AppState } from "@/lib/onboarding";
 
-import { claimsOf, countByState, filterForTab, isConflicted, parseAppParam, tabCounts } from "./review-logic";
+import { MSG, notAvailable } from "@/lib/onboarding-guards";
+
+import { claimsOf, countByState, filterForTab, isConflicted, parseAppParam, roleBeforeState, tabCounts } from "./review-logic";
 
 const ISSUER = "0x90F79bf6EB2c4f870365E785982E1f101E93b906" as Address;
 const DEBTOR = "0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65" as Address;
@@ -56,5 +58,19 @@ describe("review-logic", () => {
     expect(parseAppParam("-1")).toBeUndefined();
     expect(parseAppParam("abc")).toBeUndefined();
     expect(parseAppParam(null)).toBeUndefined();
+  });
+
+  it("roleBeforeState: non-validators get the role reason instead of the state reason", () => {
+    const submitted = apps[0];
+    const stateReason = { ok: false as const, reason: notAvailable("Submitted") };
+    expect(roleBeforeState(stateReason, submitted, { isValidator: false })).toEqual({ ok: false, reason: MSG.onlyValidators });
+    // validators keep the state reason
+    expect(roleBeforeState(stateReason, submitted, { isValidator: true })).toEqual(stateReason);
+    // other reasons (connect, revoked claimer, ...) pass through untouched
+    const revoked = { ok: false as const, reason: MSG.revokedValidator };
+    expect(roleBeforeState(revoked, apps[1], { isValidator: false })).toEqual(revoked);
+    const connect = { ok: false as const, reason: MSG.connect };
+    expect(roleBeforeState(connect, submitted, { isValidator: false })).toEqual(connect);
+    expect(roleBeforeState({ ok: true }, submitted, { isValidator: true })).toEqual({ ok: true });
   });
 });
