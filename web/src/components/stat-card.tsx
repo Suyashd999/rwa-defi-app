@@ -41,7 +41,7 @@ export function StatCard({ label, value, sub, icon, tone = "default", loading, s
           {loading ? (
             <Skeleton className={size === "lg" ? "h-10 w-32" : "h-8 w-24"} />
           ) : (
-            <p className={cn(size === "lg" ? "type-stat-lg" : "type-stat", "truncate", TONE[tone])}>{value}</p>
+            <p className={cn(size === "lg" ? "type-stat-lg" : "type-stat", "break-words", TONE[tone])}>{value}</p>
           )}
           {sub !== undefined && <div className="type-helper">{sub}</div>}
         </div>
