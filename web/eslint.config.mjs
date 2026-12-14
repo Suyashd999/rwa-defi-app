@@ -15,6 +15,9 @@ const eslintConfig = [
     ignores: [
       "node_modules/**",
       ".next/**",
+      // Untracked build output / tooling left by other branches' workflows (not source).
+      ".next-*/**",
+      ".taste-skill/**",
       "out/**",
       "build/**",
       "next-env.d.ts",

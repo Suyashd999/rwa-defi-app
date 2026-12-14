@@ -64,7 +64,7 @@ export function Nav() {
   };
   const items = NAV_ITEMS.filter((i) => isNavItemVisible(i.href, v));
   return (
-    <nav aria-label="Primary" className="flex items-center gap-1 overflow-x-auto">
+    <nav aria-label="Primary" className="flex min-w-0 max-w-full items-center gap-1 overflow-x-auto">
       {items.map(({ href, label }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);
         return (

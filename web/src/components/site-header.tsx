@@ -15,10 +15,15 @@ export function SiteHeader() {
           RWA Vault
         </Link>
         <Nav />
-        <div className="ml-auto flex items-center gap-3">
+        {/* min-w-0 + flex-wrap: at phone width (390px) this group must wrap instead of widening the page. */}
+        <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-x-3 gap-y-2">
           <NotificationsBell />
           <KycBadge />
-          <ConnectButton chainStatus="icon" showBalance={false} accountStatus="address" />
+          <ConnectButton
+            chainStatus={{ smallScreen: "none", largeScreen: "icon" }}
+            showBalance={false}
+            accountStatus={{ smallScreen: "avatar", largeScreen: "address" }}
+          />
         </div>
       </div>
     </header>
