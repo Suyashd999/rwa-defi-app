@@ -10,9 +10,24 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useDeployment } from "@/hooks/use-deployment";
 import { useTx } from "@/hooks/use-tx";
 import { formatUsdc, parseUsdc } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 /** MockUSDC.faucet caps each call at 10,000 USDC (6dp). */
 export const FAUCET_MAX = 10_000n * 10n ** 6n;
+
+/** The wallet's USDC balance: top-right of the card from sm up, on its own line above the field below sm. */
+function BalanceLine({ balance, isLoading, className }: { balance: bigint; isLoading: boolean; className?: string }) {
+  return (
+    <span className={cn("flex items-baseline gap-2 text-sm text-foreground-soft", className)}>
+      Balance
+      {isLoading ? (
+        <Skeleton className="inline-block h-5 w-16 align-middle" />
+      ) : (
+        <span className="text-base font-medium tabular-nums text-foreground">{formatUsdc(balance)}</span>
+      )}
+    </span>
+  );
+}
 
 export function FaucetCard({ balance, isLoading }: { balance: bigint; isLoading: boolean }) {
   const { deployment } = useDeployment();
@@ -40,22 +55,14 @@ export function FaucetCard({ balance, isLoading }: { balance: bigint; isLoading:
     <FormPanel
       title="Test USDC faucet"
       description={`Mock USDC has no value. Request up to ${formatUsdc(FAUCET_MAX, 0)} per call, as often as you like.`}
-      role={
-        <span className="flex items-baseline gap-2 text-sm text-foreground-soft">
-          Balance
-          {isLoading ? (
-            <Skeleton className="inline-block h-5 w-16 align-middle" />
-          ) : (
-            <span className="text-base font-medium tabular-nums text-foreground">{formatUsdc(balance)}</span>
-          )}
-        </span>
-      }
+      role={<BalanceLine className="max-sm:hidden" balance={balance} isLoading={isLoading} />}
       actions={
         <Button disabled={blocker !== undefined || isPending} onClick={() => void mint()}>
           {isPending ? "Confirming…" : "Get test USDC"}
         </Button>
       }
     >
+      <BalanceLine className="sm:hidden" balance={balance} isLoading={isLoading} />
       <TokenAmountInput
         label="Amount"
         value={text}

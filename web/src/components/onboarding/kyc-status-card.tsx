@@ -128,9 +128,10 @@ export function KycStatusCard({ address, kyc, isLoading }: Props) {
           <Notice
             tone="warning"
             title="Testnet shortcut"
+            className="has-[>svg]:grid-cols-[auto_minmax(0,1fr)] [&>*]:min-w-0"
             action={
               <Button
-                variant={kyc?.isVerified ? "outline" : "default"}
+                className="h-auto min-h-11 max-w-full shrink whitespace-normal py-2 max-sm:w-full"
                 disabled={isPending || selfAttestEnabled === undefined}
                 onClick={selfAttest}
               >
