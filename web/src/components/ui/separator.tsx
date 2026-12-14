@@ -3,6 +3,7 @@
 import { Separator as SeparatorPrimitive } from "@base-ui/react/separator"
 import { cn } from "@/lib/utils"
 
+/** 1px `--border`. Used only inside a card to close a block; never between sections. */
 function Separator({
   className,
   orientation = "horizontal",

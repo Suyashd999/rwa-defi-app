@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
 
 import { useRoles } from "@/hooks/use-roles";
-import { cn } from "@/lib/utils";
 
 export const NAV_ITEMS = [
   { href: "/portfolio", label: "Portfolio" },
@@ -22,31 +21,33 @@ function useMounted(): boolean {
   return useSyncExternalStore(noopSubscribe, () => true, () => false);
 }
 
-export function Nav() {
-  const pathname = usePathname();
+/** Routes the current wallet may see: Admin only for role holders. Shared by the inline bar and the mobile sheet. */
+export function useNavItems() {
   const mounted = useMounted();
   const { isAnyAdmin } = useRoles();
-  const items = NAV_ITEMS.filter((i) => i.href !== "/admin" || (mounted && isAnyAdmin));
+  return NAV_ITEMS.filter((i) => i.href !== "/admin" || (mounted && isAnyAdmin));
+}
+
+export function isActivePath(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** Inline primary nav, from 1024. Below that it is display:none and the sheet's nav holds the "Primary" name. */
+export function Nav() {
+  const pathname = usePathname();
+  const items = useNavItems();
   return (
-    <nav aria-label="Primary" className="flex items-center gap-1 overflow-x-auto">
-      {items.map(({ href, label }) => {
-        const active = pathname === href || pathname.startsWith(`${href}/`);
-        return (
-          <Link
-            key={href}
-            href={href}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors",
-              active
-                ? "bg-emerald-500/10 text-emerald-400"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground",
-            )}
-          >
-            {label}
-          </Link>
-        );
-      })}
+    <nav aria-label="Primary" className="hidden items-center gap-6 lg:flex">
+      {items.map(({ href, label }) => (
+        <Link
+          key={href}
+          href={href}
+          aria-current={isActivePath(pathname, href) ? "page" : undefined}
+          className="nav-word"
+        >
+          {label}
+        </Link>
+      ))}
     </nav>
   );
 }

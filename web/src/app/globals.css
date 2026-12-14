@@ -2,14 +2,19 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/*
+ * RWA Vault app tokens: tasteskill "teal-on-paper", Geist, sharp radius, tonal buttons.
+ * Light grade only. The line below is kept on purpose: no element carries `.dark`, so it is inert,
+ * and it stops Tailwind v4 from falling back to `prefers-color-scheme` for any stray `dark:` utility.
+ */
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --font-heading: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist-sans), "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-geist-mono), "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-heading: var(--font-geist-sans), "Geist", ui-sans-serif, system-ui, sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -39,92 +44,465 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* state tokens: the only loud colours in the UI */
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-fill: var(--warning-fill);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+
+  /* helpers */
+  --color-foreground-soft: var(--foreground-soft);
+  --color-line-strong: var(--line-strong);
+  --color-wash: var(--wash);
+  --color-scrim: var(--scrim);
+
+  /* type: nothing under 13px */
+  --text-xs: 0.8125rem; /* 13px */
+  --text-xs--line-height: 1rem;
+  --text-lg--line-height: 1.5rem; /* 18/24 card title */
+
+  /* one sharp radius scale (sm 4 controls and buttons, md 6 panels, lg 8 cards and dialogs) */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 8px;
+  --radius-2xl: 8px;
+  --radius-3xl: 8px;
+  --radius-4xl: 8px;
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  color-scheme: light;
+  /* the dealt palette (names kept from the deal) */
+  --p-bg: #f7f9f8;
+  --p-surface: #ebf0ee;
+  --p-ink: #06525c;
+  --p-muted: #2f737d;
+  --p-inv-bg: #06525c;
+  --p-inv-ink: #f7f9f8;
+
+  /* shadcn variables */
+  --background: #f7f9f8;
+  --foreground: #06525c;
+  --card: #ffffff; /* one clear step off the page */
+  --card-foreground: #06525c;
+  --popover: #ffffff;
+  --popover-foreground: #06525c;
+  --primary: #06525c;
+  --primary-foreground: #f7f9f8;
+  --secondary: #ebf0ee; /* the tonal secondary / inset panels */
+  --secondary-foreground: #06525c;
+  --muted: #ebf0ee;
+  --muted-foreground: #2f737d; /* labels, meta, a heading's grey run-on only */
+  --accent: #ebf0ee; /* hover wash */
+  --accent-foreground: #06525c;
+  --destructive: #b42318;
+  --border: rgb(6 82 92 / 0.14); /* the one hairline */
+  --input: #7d9a9e; /* field border, 3:1 on white */
+  --ring: #06525c; /* 2px focus ring, 2px offset */
+  --radius: 0.5rem; /* --r-lg 8px; sm 4, md 6, btn 4 */
+
+  /* charts (teal, sky, sand, sage, slate: no violet) */
+  --chart-1: #06525c;
+  --chart-2: #3f6a92;
+  --chart-3: #c49a6c;
+  --chart-4: #5f8f7a;
+  --chart-5: #9aa9ad;
+
+  /* sidebar tokens (unused by the app; defined so shadcn imports resolve) */
+  --sidebar: #ffffff;
+  --sidebar-foreground: #06525c;
+  --sidebar-primary: #06525c;
+  --sidebar-primary-foreground: #f7f9f8;
+  --sidebar-accent: #ebf0ee;
+  --sidebar-accent-foreground: #06525c;
+  --sidebar-border: rgb(6 82 92 / 0.14);
+  --sidebar-ring: #06525c;
+
+  /* state: health factor and every badge */
+  --success: #15693c;
+  --success-soft: #e1f0e7; /* Active, HF > 1.5, Verified */
+  --warning: #8a5300;
+  --warning-soft: #f9ecd3; /* Grace, HF 1.1 to 1.5, price stale (text) */
+  --warning-fill: #c98a1a; /* fill only (HF gauge amber); never text */
+  --danger: #b42318;
+  --danger-soft: #fbe3df; /* Defaulted, HF < 1.1, errors */
+  --info: #3f6a92;
+  --info-soft: #e1eaf2; /* Settled, System */
+
+  /* app-mode helpers */
+  --foreground-soft: color-mix(in oklab, var(--foreground) 92%, white); /* running and helper text, 7.20:1 on white */
+  --line-strong: color-mix(in oklab, var(--foreground) 22%, transparent);
+  --wash: color-mix(in oklab, var(--foreground) 4%, transparent); /* row hover */
+  --scrim: rgb(6 82 92 / 0.4); /* dialog dim, flat */
+  --tint: color-mix(in oklab, var(--foreground) 8%, transparent); /* tonal secondary */
+  --tint-hover: color-mix(in oklab, var(--foreground) 14%, transparent);
+  --app-nav: 56px; /* 64px from 640 */
+  --gut: 24px; /* 48px from 640, 80px from 1280 */
+  --container: 1280px;
+  --m-in: 150ms;
+  --m-out: 120ms;
+  --m-press: 90ms;
+  --m-panel: 200ms;
+  --m-slide: 240ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* kit font tokens mapped onto the self-hosted Geist files (next/font/local via the `geist` package) */
+  --font-display: var(--font-geist-sans), "Geist", system-ui, sans-serif;
+  --font-text: var(--font-geist-sans), "Geist", system-ui, sans-serif;
+  --display-weight: 500;
+  --display-tracking: -0.02em;
 }
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+@media (min-width: 640px) {
+  :root {
+    --app-nav: 64px;
+    --gut: 48px;
+  }
 }
+@media (min-width: 1280px) {
+  :root {
+    --gut: 80px;
+  }
+}
+
+/* ------------------------------------------------------------------ base */
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground;
+    @apply border-border;
   }
   html {
     @apply font-sans;
+    scroll-padding-top: var(--app-nav);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    min-height: 100vh;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: var(--display-weight);
+  }
+  /* one focus look: 2px ring in --ring, 2px off the control, never animated */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--foreground) 18%, transparent);
+  }
+}
+
+/* ------------------------------------------------------------------ type scale (app mode) */
+
+@utility type-h1 {
+  font-family: var(--font-display);
+  font-size: 1.75rem; /* 28/36 under 1024 */
+  line-height: 2.25rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  @media (min-width: 1024px) {
+    font-size: 2rem; /* 32/40 */
+    line-height: 2.5rem;
+  }
+}
+@utility type-h2 {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+@utility type-h3 {
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+  font-weight: 500;
+}
+@utility type-label {
+  font-size: 0.8125rem;
+  line-height: 1rem;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+@utility type-helper {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--foreground-soft);
+}
+@utility type-stat {
+  font-size: 1.5rem; /* 24/28 under 640 */
+  line-height: 1.75rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  @media (min-width: 640px) {
+    font-size: 1.75rem; /* 28/32 */
+    line-height: 2rem;
+  }
+}
+@utility type-stat-lg {
+  font-size: 1.75rem; /* 28/32 under 1024, 32/40 from 1024: capped at the h1 */
+  line-height: 2rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  @media (min-width: 1024px) {
+    font-size: 2rem;
+    line-height: 2.5rem;
+  }
+}
+@utility type-mono {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+/* ------------------------------------------------------------------ layout */
+
+@utility app-container {
+  width: 100%;
+  max-width: calc(var(--container) + 2 * var(--gut));
+  margin-inline: auto;
+  padding-inline: var(--gut);
+}
+
+@layer components {
+  /* running-text link: a faint hairline, an ink line draws left to right on hover */
+  .link {
+    color: var(--foreground);
+    text-decoration: none;
+    background-image: linear-gradient(currentColor, currentColor), linear-gradient(var(--line-strong), var(--line-strong));
+    background-repeat: no-repeat;
+    background-position: 0 100%, 0 100%;
+    background-size: 0% 1px, 100% 1px;
+    padding-bottom: 1px;
+    transition: background-size var(--m-out) var(--ease);
+  }
+  .link:hover,
+  .link:focus-visible {
+    background-size: 100% 1px, 100% 1px;
+    transition-duration: var(--m-in);
+  }
+
+  /* header word: bare, darkens, draws a 1px line 4px under; current page keeps a 2px bar */
+  .nav-word {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    height: 44px;
+    font-size: 0.9375rem; /* 15px */
+    font-weight: 500;
+    color: var(--foreground-soft);
+    white-space: nowrap;
+    transition: color var(--m-out) var(--ease);
+  }
+  .nav-word::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 6px;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--m-out) var(--ease);
+  }
+  .nav-word:hover,
+  .nav-word:focus-visible {
+    color: var(--foreground);
+  }
+  .nav-word:hover::after,
+  .nav-word:focus-visible::after {
+    transform: scaleX(1);
+    transition-duration: var(--m-in);
+  }
+  .nav-word[aria-current="page"] {
+    color: var(--foreground);
+  }
+  .nav-word[aria-current="page"]::after {
+    height: 2px;
+    transform: scaleX(1);
+    background: var(--foreground);
+  }
+
+  /* skip link: out of the layout until the first Tab, then over the wordmark */
+  .skip-link {
+    position: absolute;
+    left: var(--gut);
+    top: 50%;
+    z-index: 60;
+    display: inline-flex;
+    align-items: center;
+    height: 44px;
+    padding-inline: 12px;
+    border-radius: var(--radius-sm);
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-size: 0.875rem;
+    font-weight: 500;
+    transform: translateY(-50%);
+    clip-path: inset(50%);
+    width: 1px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .skip-link:focus-visible {
+    clip-path: none;
+    width: auto;
+    overflow: visible;
+    outline-offset: 2px;
+  }
+
+  /* scroll hint for tables that overflow their card (set by DataTable) */
+  .table-fade {
+    pointer-events: none;
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 24px;
+    background: linear-gradient(to right, transparent, var(--card));
+    opacity: 0;
+    transition: opacity var(--m-out) var(--ease);
+  }
+  [data-can-scroll="true"] > .table-fade {
+    opacity: 1;
+  }
+}
+
+/* ------------------------------------------------------------------ micro-interactions */
+
+/* Button: hover steps the fill and lifts 1px (fine pointer only), press sinks 1px and scales .985. Transform, opacity and colours only. */
+[data-slot="button"] {
+  transition:
+    background-color var(--m-out) var(--ease),
+    color var(--m-out) var(--ease),
+    transform var(--m-out) var(--ease),
+    opacity var(--m-out) var(--ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-slot="button"]:not(:disabled):not([data-disabled]):not([aria-disabled="true"]):not([data-variant="link"]):hover {
+    transform: translateY(-1px);
+    transition-duration: var(--m-in);
+  }
+}
+[data-slot="button"]:not(:disabled):not([data-disabled]):not([aria-disabled="true"]):not([data-variant="link"]):active {
+  transform: translateY(1px) scale(0.985);
+  transition-duration: var(--m-press);
+}
+
+/* Fields: focus draws the ring border and a 3px ring at 20% in 140ms */
+[data-slot="input"],
+[data-slot="select-trigger"] {
+  transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease), background-color 140ms var(--ease);
+}
+
+/* Tabs indicator: the ink pill slides by transform only (the width is taken at once) */
+[data-slot="tabs-indicator"] {
+  position: absolute;
+  left: 0;
+  top: 4px;
+  bottom: 4px;
+  width: var(--active-tab-width);
+  transform: translateX(var(--active-tab-left));
+  transition: transform var(--m-slide) var(--ease);
+  border-radius: var(--radius-sm);
+  background: var(--primary);
+  z-index: 0;
+}
+
+/* Dialog and scrim: fade in 160ms with a 6px drop, out in 120ms; flat scrim, no blur */
+[data-slot="dialog-overlay"] {
+  transition: opacity 160ms var(--ease);
+}
+[data-slot="dialog-overlay"][data-starting-style],
+[data-slot="dialog-overlay"][data-ending-style] {
+  opacity: 0;
+}
+[data-slot="dialog-overlay"][data-ending-style] {
+  transition-duration: var(--m-out);
+}
+[data-slot="dialog-content"] {
+  transition: opacity 160ms var(--ease), transform 160ms var(--ease);
+}
+[data-slot="dialog-content"][data-starting-style],
+[data-slot="dialog-content"][data-ending-style] {
+  opacity: 0;
+  transform: translateY(6px);
+}
+[data-slot="dialog-content"][data-ending-style] {
+  transition-duration: var(--m-out);
+}
+
+/* Select and tooltip popups: opacity only */
+[data-slot="select-content"],
+[data-slot="tooltip-content"] {
+  transition: opacity var(--m-in) var(--ease);
+}
+[data-slot="select-content"][data-starting-style],
+[data-slot="select-content"][data-ending-style],
+[data-slot="tooltip-content"][data-starting-style],
+[data-slot="tooltip-content"][data-ending-style] {
+  opacity: 0;
+}
+
+/* HF gauge fill: scaleX only */
+[data-slot="hf-fill"] {
+  transform-origin: left;
+  transition: transform var(--m-slide) var(--ease);
+}
+
+/* Row hover */
+[data-slot="table-row"] {
+  transition: background-color var(--m-out) var(--ease);
+}
+
+/* RainbowKit sets the system face through its own variable; keep the wallet modal in Geist */
+:root [data-rk],
+:root [data-rk] * {
+  --rk-fonts-body: var(--font-geist-sans), "Geist", system-ui, sans-serif;
+}
+:root [data-rk] {
+  font-family: var(--font-geist-sans), "Geist", system-ui, sans-serif;
+}
+
+/* Sonner: pending-transaction spinner stays; everything else is static */
+[data-sonner-toast] {
+  font-family: var(--font-geist-sans), "Geist", system-ui, sans-serif;
+}
+
+/* ------------------------------------------------------------------ reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="button"],
+  [data-slot="button"]:hover,
+  [data-slot="button"]:active {
+    transform: none !important;
+  }
+  [data-slot="tabs-indicator"],
+  [data-slot="hf-fill"],
+  .nav-word::after {
+    transition: none !important;
+  }
+  [data-slot="dialog-content"][data-starting-style],
+  [data-slot="dialog-content"][data-ending-style] {
+    transform: none;
+  }
+  [data-slot="dialog-content"] {
+    transition: opacity var(--m-out) linear;
+  }
+  /* the pending-transaction spinner becomes a still glyph with the same label */
+  .animate-spin {
+    animation: none !important;
   }
 }

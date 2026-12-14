@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
+import { Wallet } from "lucide-react";
 import { useAccount } from "wagmi";
 
 import { Card, CardContent } from "@/components/ui/card";
@@ -11,7 +12,7 @@ import { useDeployment } from "@/hooks/use-deployment";
 
 export type ConnectGateProps = {
   children: ReactNode;
-  /** shown above the connect button */
+  /** the card's 16/500 title */
   message?: string;
   /** also block (with a notice) when the connected chain has no deployment. Default true. */
   requireSupportedNetwork?: boolean;
@@ -31,8 +32,9 @@ export function ConnectGate({
   if (!isConnected) {
     return (
       <Card>
-        <CardContent className="flex flex-col items-center gap-4 py-10 text-center">
-          <p className="text-sm text-muted-foreground">{message}</p>
+        <CardContent className="flex flex-col items-start gap-4">
+          <Wallet className="size-5 text-muted-foreground" aria-hidden />
+          <p className="text-base font-medium text-foreground">{message}</p>
           <ConnectButton />
         </CardContent>
       </Card>

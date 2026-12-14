@@ -98,7 +98,7 @@ scripts/dev-up.sh
 # 2. ABIs -> web/src/abi, deployments -> web/src/config/deployments
 scripts/export-abis.sh
 
-# 3. web app on http://localhost:3000
+# 3. web app on http://localhost:3000 (`/` is the landing page; the app starts at http://localhost:3000/portfolio)
 cd web && pnpm install && pnpm dev
 ```
 

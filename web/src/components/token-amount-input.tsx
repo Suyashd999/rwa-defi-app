@@ -42,15 +42,19 @@ export function validateAmount(text: string, decimals: number, max?: bigint, max
   return undefined;
 }
 
-/** Decimal input with MAX button + inline validation. Callers use `parsed` and require it to be > 0n. */
+/**
+ * Decimal input with MAX button + inline validation. Callers use `parsed` and require it to be > 0n.
+ * Label above (14/500), 44px control, unit (13 muted) and MAX (tonal secondary, 32) inside the field, error under at 14 in danger.
+ */
 export function TokenAmountInput({
   value, onChange, decimals, max, maxLabel, symbol, label, placeholder = "0.00", disabled, error, className,
 }: TokenAmountInputProps) {
   const id = useId();
+  const noteId = `${id}-error`;
   const problem = error ?? validateAmount(value, decimals, max, maxLabel);
 
   return (
-    <div className={cn("space-y-1.5", className)}>
+    <div className={cn("space-y-2", className)}>
       {label && <Label htmlFor={id}>{label}</Label>}
       <div className="relative">
         <Input
@@ -62,16 +66,18 @@ export function TokenAmountInput({
           value={value}
           disabled={disabled}
           aria-invalid={problem ? true : undefined}
-          className={cn("pr-28 tabular-nums", problem && "border-destructive")}
+          aria-describedby={problem ? noteId : undefined}
+          className={cn("tabular-nums", max !== undefined ? "pr-32" : symbol ? "pr-20" : undefined)}
           onChange={(e) => onChange(e.target.value, parseUnitsStrict(e.target.value, decimals))}
         />
-        <div className="absolute inset-y-0 right-1 flex items-center gap-1.5">
+        <div className="absolute inset-y-0 right-1.5 flex items-center gap-2">
           {symbol && <span className="text-xs font-medium text-muted-foreground">{symbol}</span>}
           {max !== undefined && (
             <Button
               type="button"
-              size="xs"
+              size="sm"
               variant="secondary"
+              className="h-8 px-3 text-sm"
               disabled={disabled || max === 0n}
               onClick={() => onChange(toInputString(max, decimals), max)}
             >
@@ -80,7 +86,11 @@ export function TokenAmountInput({
           )}
         </div>
       </div>
-      {problem && <p className="text-xs text-red-400">{problem}</p>}
+      {problem && (
+        <p id={noteId} className="text-sm text-danger">
+          {problem}
+        </p>
+      )}
     </div>
   );
 }

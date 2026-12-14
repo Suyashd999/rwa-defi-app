@@ -13,7 +13,7 @@ About 8 minutes, one browser, three MetaMask accounts on a local anvil chain. Nu
 Run top to bottom 10 minutes before presenting.
 
 - [ ] `scripts/dev-down.sh && scripts/dev-up.sh` (fresh chain, fresh state). Output ends with `deployments/31337.json`.
-- [ ] `scripts/export-abis.sh`, then `cd web && pnpm dev`; open http://localhost:3000.
+- [ ] `scripts/export-abis.sh`, then `cd web && pnpm dev`; open http://localhost:3000/portfolio (`/` is now the landing page; the app starts at `/portfolio`).
 - [ ] Warp past INV-ACME maturity (deployed with `now + 600s`):
   `export PATH="$HOME/.foundry/bin:$PATH"; cast rpc evm_increaseTime 700 && cast rpc evm_mine`
 - [ ] MetaMask: network `Anvil` (RPC `http://127.0.0.1:8545`, chain `31337`); accounts 0, 1, 2 imported (keys are in `.dev/anvil.log`, public test keys); rename them "Operator", "A", "B".
