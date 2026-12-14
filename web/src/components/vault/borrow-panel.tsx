@@ -3,6 +3,8 @@
 import { useState } from "react";
 
 import { defiLendingVaultAbi } from "@/abi";
+import { Notice } from "@/components/app/notice";
+import { Panel } from "@/components/app/panel";
 import { AssetStatusBadge } from "@/components/asset-status-badge";
 import { HfGauge } from "@/components/hf-gauge";
 import { TokenAmountInput } from "@/components/token-amount-input";
@@ -16,7 +18,7 @@ import { ASSET_KEYS, ASSET_LABELS, type AssetKey } from "@/lib/assets";
 import { BPS, formatBps, formatToken, formatUsdc, parseUnitsStrict, TOKEN_DECIMALS, USDC_DECIMALS } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-import { ActionButton, KycReason, PreviewRow, STALE_MESSAGE } from "./ui-bits";
+import { ActionButton, Figure, KycReason, PreviewRow, STALE_MESSAGE } from "./ui-bits";
 import { previewBorrow } from "./vault-math";
 
 const amountOf = (text: string, decimals: number): bigint | undefined =>
@@ -91,7 +93,7 @@ export function BorrowPanel({ account, assets }: { account: UseAccountData; asse
     );
   const reason: React.ReactNode =
     reasons.length > 0 ? (
-      <ul className="space-y-0.5">
+      <ul className="space-y-1">
         {reasons.map((r) => (
           <li key={r}>{r}</li>
         ))}
@@ -133,8 +135,8 @@ export function BorrowPanel({ account, assets }: { account: UseAccountData; asse
           Lock tokenised assets as collateral and borrow USDC at {formatBps(vault?.borrowRateBps)} APR.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div role="group" aria-label="Collateral asset" className="grid grid-cols-2 gap-2">
+      <CardContent className="flex flex-col gap-6">
+        <div role="group" aria-label="Collateral asset" className="grid grid-cols-2 gap-3">
           {ASSET_KEYS.map((k) => {
             const a = assets.byKey[k];
             const active = k === key;
@@ -142,9 +144,12 @@ export function BorrowPanel({ account, assets }: { account: UseAccountData; asse
               <Button
                 key={k}
                 type="button"
-                variant={active ? "secondary" : "outline"}
+                variant="secondary"
                 aria-pressed={active}
-                className={cn("h-auto flex-col items-start gap-1 py-2", active && "ring-1 ring-emerald-500/50")}
+                className={cn(
+                  "h-auto flex-col items-stretch gap-1 px-4 py-3 text-left whitespace-normal",
+                  active && "ring-2 ring-primary",
+                )}
                 disabled={isPending}
                 onClick={() => {
                   setKey(k);
@@ -152,11 +157,11 @@ export function BorrowPanel({ account, assets }: { account: UseAccountData; asse
                   setBorrowText("");
                 }}
               >
-                <span className="flex w-full items-center justify-between gap-2">
-                  <span className="font-semibold">{ASSET_LABELS[k]}</span>
+                <span className="flex w-full flex-wrap items-center justify-between gap-2">
+                  <span>{ASSET_LABELS[k]}</span>
                   {a && <AssetStatusBadge status={a.status} />}
                 </span>
-                <span className="text-xs font-normal text-muted-foreground">
+                <span className="text-sm font-normal text-foreground-soft">
                   {a ? (a.fairValue !== undefined ? `${formatUsdc(a.fairValue, 4)} · LTV ${formatBps(a.config.maxLtvBps, 0)}` : "Price stale") : "…"}
                 </span>
               </Button>
@@ -165,55 +170,50 @@ export function BorrowPanel({ account, assets }: { account: UseAccountData; asse
         </div>
 
         {stale && (
-          <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs text-amber-300">
-            {STALE_MESSAGE(symbol)}
-          </p>
+          <Notice tone="warning">{STALE_MESSAGE(symbol)}</Notice>
         )}
         {asset && asset.status === 1 && (
-          <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs text-amber-300">
+          <Notice tone="warning">
             {symbol} is in its grace period: the issuer has missed a payment. Fair value may drop if it defaults.
-          </p>
+          </Notice>
         )}
 
-        <div className="grid grid-cols-2 gap-3 rounded-lg bg-muted/40 p-3 text-sm">
-          <div>
-            <p className="text-xs text-muted-foreground">Existing collateral</p>
-            <p className="font-semibold tabular-nums">{formatToken(acct?.collateral)} {symbol}</p>
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground">Existing debt</p>
-            <p className="font-semibold tabular-nums">{formatUsdc(acct?.debt)}</p>
-          </div>
+        <div className="grid grid-cols-2 gap-4">
+          <Figure label="Existing collateral">
+            {formatToken(acct?.collateral)} {symbol}
+          </Figure>
+          <Figure label="Existing debt">{formatUsdc(acct?.debt)}</Figure>
         </div>
 
-        <TokenAmountInput
-          label="Deposit collateral"
-          value={collText}
-          onChange={(t) => setCollText(t)}
-          decimals={TOKEN_DECIMALS}
-          max={acct?.walletBalance ?? 0n}
-          maxLabel="wallet balance"
-          symbol={symbol}
-          disabled={isPending}
-        />
-        <div>
-          <TokenAmountInput
-            label="Borrow USDC"
-            value={borrowText}
-            onChange={(t) => setBorrowText(t)}
-            decimals={USDC_DECIMALS}
-            max={fv === undefined ? undefined : safeMaxBorrow}
-            maxLabel="max borrow"
-            symbol="USDC"
-            disabled={isPending}
-          />
-          <p className="mt-1 text-[11px] text-muted-foreground">
+        <div className="flex flex-col gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TokenAmountInput
+              label="Deposit collateral"
+              value={collText}
+              onChange={(t) => setCollText(t)}
+              decimals={TOKEN_DECIMALS}
+              max={acct?.walletBalance ?? 0n}
+              maxLabel="wallet balance"
+              symbol={symbol}
+              disabled={isPending}
+            />
+            <TokenAmountInput
+              label="Borrow USDC"
+              value={borrowText}
+              onChange={(t) => setBorrowText(t)}
+              decimals={USDC_DECIMALS}
+              max={fv === undefined ? undefined : safeMaxBorrow}
+              maxLabel="max borrow"
+              symbol="USDC"
+              disabled={isPending}
+            />
+          </div>
+          <p className="type-helper">
             MAX = remaining headroom (after the collateral above), limited by pool cash, with a 0.1% interest margin.
           </p>
         </div>
 
-        <div className="space-y-1.5 rounded-lg border p-3">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Position after this transaction</p>
+        <Panel title="Position after this transaction">
           <PreviewRow label="Total collateral">{prev ? `${formatToken(prev.collateral)} ${symbol}` : "—"}</PreviewRow>
           <PreviewRow label="Collateral value">{formatUsdc(prev?.collateralValue)}</PreviewRow>
           <PreviewRow label="Max borrow (total)">{formatUsdc(prev?.maxBorrowTotal)}</PreviewRow>
@@ -225,13 +225,13 @@ export function BorrowPanel({ account, assets }: { account: UseAccountData; asse
             {prev?.liqPrice === undefined ? "—" : prev.debt === 0n ? "—" : `${formatUsdc(prev.liqPrice, 4)} / token`}
           </PreviewRow>
           <PreviewRow label="Fair value now">{fv === undefined ? "Stale" : `${formatUsdc(fv, 4)} / token`}</PreviewRow>
-          <div className="pt-1">
-            <p className="mb-1 text-xs text-muted-foreground">Resulting health factor</p>
+          <div className="space-y-2 pt-3">
+            <p className="type-label">Resulting health factor</p>
             <HfGauge hf={prev?.hf} />
           </div>
-        </div>
+        </Panel>
 
-        <ActionButton onClick={submit} reason={reason} pending={isPending}>
+        <ActionButton fit onClick={submit} reason={reason} pending={isPending}>
           {submitLabel}
         </ActionButton>
       </CardContent>

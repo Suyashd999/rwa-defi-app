@@ -1,7 +1,11 @@
 "use client";
 
+import { Landmark } from "lucide-react";
+
+import { EmptyState } from "@/components/app/empty-state";
+import { PageHeader, PageShell } from "@/components/app/page-header";
+import { Section } from "@/components/app/section";
 import { ConnectGate } from "@/components/connect-gate";
-import { Card, CardContent } from "@/components/ui/card";
 import { UnsupportedNetwork } from "@/components/unsupported-network";
 import { useAccountData } from "@/hooks/use-account-data";
 import { useAssets } from "@/hooks/use-assets";
@@ -32,39 +36,42 @@ export function VaultView() {
   });
 
   return (
-    <div className="space-y-8">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Vault</h1>
-        <p className="text-sm text-muted-foreground">
-          Lend USDC, borrow against tokenised real-world assets, and let asset dividends repay your loan automatically.
-        </p>
-      </header>
+    <PageShell>
+      <PageHeader
+        title="Vault"
+        description="Lend USDC, borrow against tokenized real-world assets, and let asset dividends repay your loan."
+      />
 
       <PoolStats vault={account.vault} />
 
       <ConnectGate message="Connect your wallet to lend, borrow and manage positions.">
-        <div className="grid items-start gap-6 lg:grid-cols-2">
-          <LendPanel account={account} />
-          <BorrowPanel account={account} assets={assets} />
+        <div className="grid items-start gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-5">
+            <LendPanel account={account} />
+          </div>
+          <div className="lg:col-span-7">
+            <BorrowPanel account={account} assets={assets} />
+          </div>
         </div>
 
-        <section className="space-y-4">
-          <h2 className="text-lg font-semibold tracking-tight">Your positions</h2>
+        <Section title="Your positions">
           {positions.length === 0 ? (
-            <Card>
-              <CardContent className="py-6 text-sm text-muted-foreground">
-                No collateral or debt yet. Deposit an asset above to open a position.
-              </CardContent>
-            </Card>
+            <EmptyState
+              icon={Landmark}
+              title="No positions yet"
+              description="Lock an asset in Borrow against RWA to open one."
+            />
           ) : (
-            positions.map(({ key, asset, acct }) => (
-              <PositionCard key={key} asset={asset} acct={acct} account={account} dividends={dividends[key]} />
-            ))
+            <div className="flex flex-col gap-6">
+              {positions.map(({ key, asset, acct }) => (
+                <PositionCard key={key} asset={asset} acct={acct} account={account} dividends={dividends[key]} />
+              ))}
+            </div>
           )}
-        </section>
+        </Section>
       </ConnectGate>
 
       <LiquidationQueue account={account} assets={assets} />
-    </div>
+    </PageShell>
   );
 }

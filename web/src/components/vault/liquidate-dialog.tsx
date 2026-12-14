@@ -3,6 +3,8 @@
 import { useState } from "react";
 
 import { defiLendingVaultAbi } from "@/abi";
+import { Notice } from "@/components/app/notice";
+import { Panel } from "@/components/app/panel";
 import { HfGauge } from "@/components/hf-gauge";
 import { TokenAmountInput } from "@/components/token-amount-input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -28,7 +30,7 @@ type Props = {
 export function LiquidateDialog({ row, asset, account, onClose }: Props) {
   return (
     <Dialog open={!!row} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent>
         {row && asset && <LiquidateForm key={`${row.asset}-${row.user}`} row={row} asset={asset} account={account} onDone={onClose} />}
       </DialogContent>
     </Dialog>
@@ -108,16 +110,18 @@ function LiquidateForm({
         </DialogDescription>
       </DialogHeader>
 
-      <div className="space-y-4">
-        <div className="space-y-1.5 rounded-lg bg-muted/40 p-3">
+      <div className="flex flex-col gap-4">
+        <Panel>
           <PreviewRow label="Debt">{formatUsdc(row.debt)}</PreviewRow>
           <PreviewRow label="Collateral">{formatToken(row.collateral)} {symbol}</PreviewRow>
           <PreviewRow label="Fair value">{fv === undefined ? "Stale" : `${formatUsdc(fv, 4)} / token`}</PreviewRow>
-          <HfGauge hf={hf} />
-        </div>
+          <div className="pt-3">
+            <HfGauge hf={hf} />
+          </div>
+        </Panel>
 
         {ceiling && (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-foreground-soft">
             {ceiling.closeRule === "full"
               ? "HF is below 0.95 (or debt ≤ $100), so the full debt can be repaid in one call."
               : "HF is between 0.95 and 1.0: at most 50% of the debt can be repaid per call."}{" "}
@@ -136,22 +140,22 @@ function LiquidateForm({
           disabled={isPending}
         />
 
-        <div className="space-y-1.5 rounded-lg border p-3">
+        <Panel>
           <PreviewRow label="You repay">{quote ? formatUsdc(quote.repay) : "—"}</PreviewRow>
           <PreviewRow label={`You receive`} tone="good">
             {quote ? `${formatToken(quote.seize, 4)} ${symbol}` : "—"}
           </PreviewRow>
           <PreviewRow label="Seized value (fair value)">{quote ? formatUsdc(quote.seizeValue) : "—"}</PreviewRow>
           <PreviewRow label="Estimated profit" tone="good">{quote ? formatUsdc(quote.profit) : "—"}</PreviewRow>
-          {quote?.cappedByCollateral && (
-            <p className="text-xs text-amber-400">
-              Collateral is insufficient for the full amount: repay and seize are capped. Any remaining debt becomes bad
-              debt covered by the first-loss reserve.
-            </p>
-          )}
-        </div>
+        </Panel>
+        {quote?.cappedByCollateral && (
+          <Notice tone="warning">
+            Collateral is insufficient for the full amount: repay and seize are capped. Any remaining debt becomes bad
+            debt covered by the first-loss reserve.
+          </Notice>
+        )}
 
-        <ActionButton variant="destructive" onClick={run} reason={reason} pending={isPending}>
+        <ActionButton fit="end" onClick={run} reason={reason} pending={isPending}>
           Approve &amp; liquidate
         </ActionButton>
       </div>

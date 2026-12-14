@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { defiLendingVaultAbi } from "@/abi";
+import { Panel } from "@/components/app/panel";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TokenAmountInput } from "@/components/token-amount-input";
@@ -11,7 +12,7 @@ import { useApproveAndSend, useTx } from "@/hooks/use-tx";
 import type { UseAccountData } from "@/hooks/use-account-data";
 import { formatBps, formatFixed, formatUsdc, parseUnitsStrict, USDC_DECIMALS } from "@/lib/format";
 
-import { ActionButton, KycReason, PreviewRow } from "./ui-bits";
+import { ActionButton, Figure, KycReason, PreviewRow } from "./ui-bits";
 import { sharesForWithdraw, usdcForShares } from "./vault-math";
 
 /** Parsed amount: 0n for empty input, undefined for invalid input. */
@@ -92,17 +93,17 @@ export function LendPanel({ account }: { account: UseAccountData }) {
           Earn {formatBps(vault?.supplyAprBps)} APR from borrower interest. Withdraw any time cash is available.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="grid grid-cols-2 gap-3 rounded-lg bg-muted/40 p-3 text-sm">
-          <div>
-            <p className="text-xs text-muted-foreground">Your deposit</p>
-            <p className="text-lg font-semibold tabular-nums">{formatUsdc(userValue)}</p>
+      <CardContent className="flex flex-col gap-6">
+        <Panel>
+          <div className="grid grid-cols-2 gap-4">
+            <Figure label="Your deposit" size="lg">
+              {formatUsdc(userValue)}
+            </Figure>
+            <Figure label="Vault shares" size="lg">
+              {fmtShares(userShares)}
+            </Figure>
           </div>
-          <div>
-            <p className="text-xs text-muted-foreground">Vault shares</p>
-            <p className="text-lg font-semibold tabular-nums">{fmtShares(userShares)}</p>
-          </div>
-        </div>
+        </Panel>
 
         <Tabs defaultValue="supply">
           <TabsList className="w-full">
@@ -110,7 +111,7 @@ export function LendPanel({ account }: { account: UseAccountData }) {
             <TabsTrigger value="withdraw">Withdraw</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="supply" className="space-y-3 pt-3">
+          <TabsContent value="supply" className="flex flex-col gap-4">
             <TokenAmountInput
               label="Amount to supply"
               value={supplyText}
@@ -121,7 +122,7 @@ export function LendPanel({ account }: { account: UseAccountData }) {
               symbol="USDC"
               disabled={busy}
             />
-            <div className="space-y-1">
+            <div>
               <PreviewRow label="Wallet balance">{formatUsdc(account.usdc.balance)}</PreviewRow>
               <PreviewRow label="Shares minted">{supplyAmt ? fmtShares(expectedShares) : "—"}</PreviewRow>
             </div>
@@ -130,7 +131,7 @@ export function LendPanel({ account }: { account: UseAccountData }) {
             </ActionButton>
           </TabsContent>
 
-          <TabsContent value="withdraw" className="space-y-3 pt-3">
+          <TabsContent value="withdraw" className="flex flex-col gap-4">
             <TokenAmountInput
               label="Amount to withdraw"
               value={withdrawText}
@@ -141,20 +142,20 @@ export function LendPanel({ account }: { account: UseAccountData }) {
               symbol="USDC"
               disabled={busy || userShares === 0n}
             />
-            <div className="space-y-1">
+            <div>
               <PreviewRow label="Cash available in pool">{formatUsdc(cash)}</PreviewRow>
               <PreviewRow label="Shares burned">{shareAmt ? fmtShares(shareAmt) : "—"}</PreviewRow>
               <PreviewRow label="You receive">{shareAmt ? formatUsdc(receive) : "—"}</PreviewRow>
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid items-start gap-3 sm:grid-cols-2">
               <ActionButton onClick={() => doWithdraw(shareAmt)} reason={withdrawReason} pending={busy}>
                 Withdraw
               </ActionButton>
-              <ActionButton variant="outline" onClick={() => doWithdraw(userShares)} reason={allReason} pending={busy}>
+              <ActionButton variant="secondary" onClick={() => doWithdraw(userShares)} reason={allReason} pending={busy}>
                 Withdraw all
               </ActionButton>
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="type-helper">
               Amounts convert to shares at the current exchange rate (rounded down); “Withdraw all” redeems every share.
             </p>
           </TabsContent>
