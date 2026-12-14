@@ -13,11 +13,10 @@ export function Pricing() {
       <div className="wrap">
         <div className="grid">
           <div className="span-5 split-col">
-            <h2 id="pricing-h">Fair value is one formula you can read</h2>
+            <h2 id="pricing-h">Fair value of tokenized assets, as one formula</h2>
             <p className="t-lead">
               INV-ACME pays 1 USDC at maturity. The RiskEngine contract discounts that face value for default risk and time, and the vault and the market both read the result.
             </p>
-            <a className="link pr-link" href="/market">See live prices in Market</a>
           </div>
           <div className="frame frame--lit frame--split pr-frame span-6 start-7">
             <div className="lw ui pc" role="group" aria-label="How we price this">
@@ -34,6 +33,7 @@ export function Pricing() {
                 <code>= $1.0000 x (1 - 2.00% x 60.00%) / (1 + 12.00% x 0.00/365)</code>
                 <code>= $1.0000 x 0.9880 / 1.0000 = $0.9880</code>
               </div>
+              <p className="pc__action"><a className="link" href="/market">Try it in Market</a></p>
               <ul className="pc__rows">
                 {RESULTS.map(([label, value]) => (
                   <li key={label}><span>{label}</span><b>{value}</b></li>

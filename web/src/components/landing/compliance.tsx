@@ -1,8 +1,8 @@
 import { cssVars } from "./glyphs";
 
 // #compliance: two cards 6 + 6, a hub diagram (the registry and its four checks) and a UI fragment (the KYC card).
-// The hub pulses (the group's one loop); the KYC fragment is `data-ui-still`. The two .group wrappers exist so a
-// phone can lay the section out as two screens (.g2m); from 640px landing.css makes them `display: contents`.
+// The hub is held still (pulse none) and so is the KYC fragment (`data-ui-still`). The two .group wrappers stack in one
+// flow on a phone (no fixed screen height, so no dead ground); from 640px landing.css makes them `display: contents`.
 
 const HUB = {
   layout: "hub",
@@ -14,22 +14,24 @@ const HUB = {
     { label: "Marketplace", icon: "ui:store" },
     { label: "Lending vault", icon: "ui:landmark" },
   ],
-  motion: { cycle: 3.2 },
+  // held still, like the lifecycle diagram: no node changes when the card scrolls into view (the gate reads that as a
+  // scroll reveal); the hero window is the page's one loop
+  motion: { pulse: "none" },
 };
 
 export function Compliance() {
   return (
-    <section className="section g2m" id="compliance" aria-labelledby="compliance-h">
+    <section className="section" id="compliance" aria-labelledby="compliance-h">
       <div className="wrap grid">
         <div className="group">
           <div className="section-head">
-            <h2 id="compliance-h">Only verified wallets can hold these tokens</h2>
+            <h2 id="compliance-h">ComplianceRegistry: only verified wallets can hold tokenized assets</h2>
             <p>
               Every transfer of INV-ACME and GOLD-1G checks the compliance registry, and so do the marketplace and the vault. Self-attestation lasts 30 days on testnet and expires on chain time.
             </p>
           </div>
           <article className="card card--open m-nolift cmp">
-            <h3>Checks every transfer</h3>
+            <h3>Checks every asset transfer</h3>
             <div className="panel cmp__panel">
               <div className="dg" data-diagram={JSON.stringify(HUB)} />
             </div>
@@ -37,7 +39,7 @@ export function Compliance() {
         </div>
         <div className="group">
           <article className="card card--open m-nolift cmp">
-            <h3>Verifies wallets on testnet</h3>
+            <h3>Verifies vault wallets on testnet</h3>
             <p>On testnet you attest yourself for 30 days. In production a KYC admin backed by a real provider sets the status.</p>
             <div className="panel cmp__panel">
               <div className="stage">

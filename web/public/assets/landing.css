@@ -15,7 +15,23 @@
   --success-soft: #e1f0e7;
   --warning: #8a5300;
   --warning-fill: #c98a1a;
+  --danger: #b42318;
 }
+
+/* ---------------------------------------------------------------- section rhythm
+   The kit sizes every section to one screen (100svh; a phone: at least its screens, growing with its content), and the
+   gate holds it to that (section-height, one-section). So the sections keep the kit's height and padding (--padt 120 on a
+   desktop, 96 on a phone); what is fixed here is dead ground inside them: a phone's compliance and demo are not forced
+   to two screens (they grow with their content), the pricing card is taller so it fills its screen, and the close sets its h2 as display type so the footer does not float under a void. */
+@media (max-width: 639px) {
+  #compliance > .wrap.grid, #demo > .wrap.grid { row-gap: var(--s-6); }
+  #risk > .wrap.grid { row-gap: var(--s-5); }
+}
+/* the pricing card is as tall as its words' column would need on a screen: 1:1, not the split's 5:4 */
+@media (min-width: 1024px) { .pr-frame { --ratio: 100%; } }
+/* the close: display type, so the close is as heavy as the footer under it */
+@media (min-width: 640px) { .closing__cta h2 { font-size: clamp(var(--t-h2), 5vw, 72px); max-width: 16ch; } }
+footer.closing.footer--dark > .wrap { row-gap: var(--s-7); }
 
 /* ---------------------------------------------------------------- one white product window (hero, pricing, KYC, gauge) */
 .lw {
@@ -134,7 +150,6 @@
 .hg__track > i { width: 70%; }
 
 /* ---------------------------------------------------------------- pricing card */
-.pr-link { align-self: flex-start; }
 .pc { width: 100%; padding: var(--s-5); display: grid; gap: var(--s-4); }
 .pc__head { display: grid; gap: var(--s-2); }
 .pc__title { font: 500 16px/24px var(--font-text); }
@@ -146,6 +161,8 @@
 .pc__rows li:first-child { padding-top: 0; }
 .pc__rows b { font: 500 16px/20px var(--font-mono); }
 .pc__foot { color: var(--p-muted); font-weight: 500; }
+/* the card's one action sits right under the formula it is about */
+.pc__action { margin-top: calc(-1 * var(--s-1)); }
 
 /* ---------------------------------------------------------------- compliance */
 .cmp__panel { --p-h: 300px; }
@@ -178,14 +195,72 @@
 @media (max-width: 639px) { .cmp__panel { --p-h: 260px; } }
 
 /* ---------------------------------------------------------------- lending (dark band): the lifecycle diagram fills what the head leaves */
+.lc-head { row-gap: var(--s-4); margin-bottom: var(--s-8); }
+.lc-head > p { font-size: var(--t-lead); line-height: 1.5; max-width: 60ch; }
+@media (max-width: 639px) { .lc-head { margin-bottom: var(--s-6); } }
+/* the kit's fill: the diagram takes what the head leaves of the screen; tablets and phones stack, so they get a height */
 .lc { position: relative; }
 .lc > .dg { position: absolute; inset: 0; }
-@media (max-width: 1023px) { .lc { min-height: 460px; } }
-@media (max-width: 639px) { .lc { min-height: 520px; } }
+@media (max-width: 1023px) { .lc { min-height: 480px; } }
+@media (max-width: 639px) { .lc { min-height: 600px; } }
+/* readable on the teal: chips a clear step lighter than the ground, labels 17px (14 on a phone), sub lines 15px,
+   lines and chip edges stronger. The kit's own CSS stays as shipped; these are values it exposes or selectors above it. */
+#lending .lc { --frag: color-mix(in oklab, var(--p-inv-ink) 24%, var(--p-inv-bg)); }
+#lending .lc .dg {
+  --dg-border: color-mix(in oklab, var(--dg-ink) 30%, transparent);
+  --dg-line: color-mix(in oklab, var(--dg-ink) 48%, transparent);
+  font-size: 17px;
+}
+#lending .lc .dg .dg-label { font-size: 17px; line-height: 22px; }
+#lending .lc .dg :is(.dg-sub, .dg-meta) { font-size: 15px; line-height: 20px; color: color-mix(in oklab, var(--dg-ink) 86%, transparent); }
+#lending .lc .dg .dg-node--card { padding: 10px 20px 10px 10px; gap: 14px; }
+#lending .lc .dg .dg-logo { width: 44px; height: 44px; }
+#lending .lc .dg .dg-logo .dg-ic { width: 24px; height: 24px; }
+@media (max-width: 639px) {
+  #lending .lc .dg, #lending .lc .dg .dg-label { font-size: 14px; }
+  #lending .lc .dg :is(.dg-sub, .dg-meta) { font-size: 14px; }
+}
+
+/* the statement: the plain text sits one step below its heading on a phone */
+@media (max-width: 639px) { #risk > .wrap.grid { row-gap: var(--s-5); } }
 
 /* ---------------------------------------------------------------- demo rows */
 .demo__end { font-weight: 500; max-width: 46ch; }
-.dm { padding: var(--s-5) var(--s-6); gap: 0; }
+.dm { padding: var(--s-4) var(--s-6); gap: 0; }
+.dm__foot { display: grid; gap: var(--s-3); justify-items: start; margin-top: var(--s-4); padding-top: var(--s-4); border-top: 1px solid var(--line); }
+.dm__foot > p { max-width: none; }
+
+/* the health factor through steps 4 to 7: a UI fragment on a lit ground, the demo's visual */
+.dm-frame { --ratio: 0px; padding: var(--s-6); margin-top: var(--s-2); }
+/* from 1024 the picture takes what the words leave of the column, down to the card's foot beside it */
+@media (min-width: 1024px) { .dm-frame { flex: 1 1 auto; min-height: 320px; } }
+.dh { width: 100%; padding: var(--s-4) var(--s-5); display: grid; gap: var(--s-3); }
+.dh__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s-1) var(--s-3); }
+.dh__title { font: 500 16px/24px var(--font-text); }
+.dh__note { color: var(--p-muted); font-weight: 500; }
+.dh__rows { display: grid; }
+.dh__rows > li:first-child { border-top: 0; }
+.dh__rows > li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: var(--s-1) var(--s-4);
+  padding: var(--s-3) 0; border-top: 1px solid var(--lw-line); font-size: 14px; line-height: 20px;
+}
+.dh__rows > li > .hw__track { grid-column: 1 / -1; margin-top: 0; }
+.dh__what { display: grid; grid-template-columns: var(--s-5) minmax(0, 1fr); }
+.dh__n { color: var(--p-muted); }
+.dh__hf { display: inline-flex; align-items: baseline; gap: var(--s-2); }
+.dh__hf b { font: 500 16px/20px var(--font-mono); }
+.dh__state { color: var(--warning); font-weight: 500; white-space: nowrap; }
+.dh__rows > li.is-danger .dh__state { color: var(--danger); }
+.dh__rows > li.is-danger .hw__track > i { background: var(--danger); }
+@media (max-width: 639px) { .dm-frame { padding: var(--s-3); } .dh { padding: var(--s-3) var(--s-4); } }
+/* a narrow phone: the readout and its state word take their own rows so nothing sits over the step's name */
+@media (max-width: 479px) {
+  .dh__hf { display: contents; }
+  .dh__what { grid-area: 1 / 1; }
+  .dh__hf > b { grid-area: 1 / 2; justify-self: end; }
+  .dh__rows > li > .hw__track { grid-area: 2 / 1 / 3 / -1; }
+  .dh__state { grid-area: 3 / 1 / 4 / -1; }
+}
 .dm__head { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--s-5); padding-bottom: var(--s-3); border-bottom: 1px solid var(--line); font-size: var(--t-label); font-weight: 500; color: var(--muted); }
 .dm__rows { counter-reset: step; margin: 0; padding: 0; list-style: none; }
 .dm__rows > li { counter-increment: step; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); padding-block: var(--s-3); align-items: start; }

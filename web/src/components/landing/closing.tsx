@@ -22,7 +22,7 @@ export function Closing() {
       <div className="wrap">
         <div className="closing__cta close--type">
           <div className="section-head">
-            <h2 id="close-h">Try the vault on local anvil</h2>
+            <h2 id="close-h">Try RWA Vault on local anvil</h2>
             <p className="t-small muted">Free test USDC from the faucet. Testnet software. Not audited.</p>
           </div>
           <a className="btn btn--primary btn--xl btn--wide" href="/portfolio">Open the app<Arrow /></a>
