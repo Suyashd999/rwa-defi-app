@@ -9,18 +9,21 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { UseAccountData } from "@/hooks/use-account-data";
-import type { UseAssets } from "@/hooks/use-assets";
-import { ASSET_LABELS } from "@/lib/assets";
 import { formatToken, formatUsdc, shortAddr } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 import { LiquidateDialog } from "./liquidate-dialog";
 import { useBorrowers, type BorrowerRow } from "./use-borrowers";
 import { HF_ONE, NEAR_RISK_HF } from "./vault-math";
+import { vaultAssetLabel, type UseVaultAssets } from "./use-vault-assets";
 
 /** Liquidation queue: borrowers found via `Borrowed` events with HF < 1 (liquidatable) or < 1.1 (near risk, greyed). */
-export function LiquidationQueue({ account, assets }: { account: UseAccountData; assets: UseAssets }) {
+export function LiquidationQueue({ account, vaultAssets }: { account: UseAccountData; vaultAssets: UseVaultAssets }) {
   const { rows, isLoading, error } = useBorrowers();
+  const labelOf = (r: BorrowerRow) => {
+    const e = vaultAssets.byAddress[r.asset.toLowerCase()];
+    return e ? vaultAssetLabel(e.asset) : shortAddr(r.asset);
+  };
   const [selected, setSelected] = useState<BorrowerRow | undefined>();
 
   const liquidatable = rows.filter((r) => r.hf !== undefined && r.hf < HF_ONE);
@@ -72,7 +75,7 @@ export function LiquidationQueue({ account, assets }: { account: UseAccountData;
                           <Badge variant="outline" className="ml-2">You</Badge>
                         )}
                       </TableCell>
-                      <TableCell>{ASSET_LABELS[r.key]}</TableCell>
+                      <TableCell>{labelOf(r)}</TableCell>
                       <TableCell className="text-right tabular-nums">{formatToken(r.collateral)}</TableCell>
                       <TableCell className="text-right tabular-nums">{formatUsdc(r.debt)}</TableCell>
                       <TableCell>
@@ -97,7 +100,7 @@ export function LiquidationQueue({ account, assets }: { account: UseAccountData;
         {unpriced.length > 0 && (
           <p className="text-xs text-amber-400">
             {unpriced.length} loan{unpriced.length === 1 ? "" : "s"} cannot be evaluated because the asset price is
-            stale ({[...new Set(unpriced.map((r) => ASSET_LABELS[r.key]))].join(", ")}). Liquidation is paused until a
+            stale ({[...new Set(unpriced.map(labelOf))].join(", ")}). Liquidation is paused until a
             fresh price is pushed.
           </p>
         )}
@@ -105,7 +108,7 @@ export function LiquidationQueue({ account, assets }: { account: UseAccountData;
 
       <LiquidateDialog
         row={live}
-        asset={live ? assets.byKey[live.key] : undefined}
+        asset={live ? vaultAssets.byAddress[live.asset.toLowerCase()]?.asset : undefined}
         account={account}
         onClose={() => setSelected(undefined)}
       />

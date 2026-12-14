@@ -18,7 +18,8 @@ const PARALLEL = 4;
 const borrowedEvent = getAbiItem({ abi: defiLendingVaultAbi, name: "Borrowed" });
 
 export type BorrowerRow = {
-  key: AssetKey;
+  /** seed asset key; null for onboarded work-order tokens */
+  key: AssetKey | null;
   asset: Address;
   user: Address;
   /** 18dp */
@@ -36,7 +37,7 @@ export type UseBorrowers = {
   error: Error | null;
 };
 
-type Pair = { key: AssetKey; asset: Address; user: Address };
+type Pair = { key: AssetKey | null; asset: Address; user: Address };
 type Cache = { scannedTo: bigint; pairs: Map<string, Pair> };
 const caches = new Map<string, Cache>();
 
@@ -92,8 +93,8 @@ export function useBorrowers(): UseBorrowers {
         for (const log of logs) {
           const { asset, user, usdc } = log.args;
           if (!asset || !user || !usdc || usdc === 0n) continue; // collateral-only deposits carry no debt
-          const key = ASSET_KEYS.find((k) => deployment[k].toLowerCase() === asset.toLowerCase());
-          if (!key) continue;
+          // Seed assets keep their key; any other asset the vault accepted (onboarded WO-n tokens) is tracked too.
+          const key = ASSET_KEYS.find((k) => deployment[k].toLowerCase() === asset.toLowerCase()) ?? null;
           pairs.set(`${asset.toLowerCase()}:${user.toLowerCase()}`, {
             key,
             asset: getAddress(asset),

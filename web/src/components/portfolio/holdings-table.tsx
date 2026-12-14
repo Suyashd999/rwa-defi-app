@@ -125,7 +125,7 @@ export function HoldingsTable({ summary, loading }: { summary: PortfolioSummary;
             </TableHeader>
             <TableBody>
               {summary.holdings.map((h) => (
-                <AssetRow key={h.key} h={h} />
+                <AssetRow key={h.info.address} h={h} />
               ))}
               <UsdcRow balance={summary.usdc} />
             </TableBody>

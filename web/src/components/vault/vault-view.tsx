@@ -6,7 +6,7 @@ import { UnsupportedNetwork } from "@/components/unsupported-network";
 import { useAccountData } from "@/hooks/use-account-data";
 import { useAssets } from "@/hooks/use-assets";
 import { useDeployment } from "@/hooks/use-deployment";
-import { ASSET_KEYS } from "@/lib/assets";
+import { Suspense } from "react";
 
 import { BorrowPanel } from "./borrow-panel";
 import { LendPanel } from "./lend-panel";
@@ -14,21 +14,22 @@ import { LiquidationQueue } from "./liquidation-queue";
 import { PoolStats } from "./pool-stats";
 import { PositionCard } from "./position-card";
 import { useDividendInputs } from "./use-dividend-preview";
+import { useVaultAssets } from "./use-vault-assets";
 
 export function VaultView() {
   const { isSupported } = useDeployment();
   const account = useAccountData();
   const assets = useAssets();
   const dividends = useDividendInputs();
+  const vaultAssets = useVaultAssets(assets, account);
 
   if (!isSupported) return <UnsupportedNetwork />;
 
-  const positions = ASSET_KEYS.flatMap((key) => {
-    const asset = assets.byKey[key];
-    const acct = account.byKey[key];
-    if (!asset || !acct) return [];
+  // Seed assets first (unchanged), then onboarded work-order tokens (spec 6.8).
+  const positions = vaultAssets.entries.flatMap(({ id, asset, acct }) => {
+    if (!acct) return [];
     if (acct.collateral === 0n && acct.debt === 0n && acct.divClaimable === 0n) return [];
-    return [{ key, asset, acct }];
+    return [{ id, asset, acct }];
   });
 
   return (
@@ -45,7 +46,10 @@ export function VaultView() {
       <ConnectGate message="Connect your wallet to lend, borrow and manage positions.">
         <div className="grid items-start gap-6 lg:grid-cols-2">
           <LendPanel account={account} />
-          <BorrowPanel account={account} assets={assets} />
+          {/* BorrowPanel reads ?asset= (useSearchParams), which needs a Suspense boundary on this static page. */}
+          <Suspense fallback={null}>
+            <BorrowPanel account={account} vaultAssets={vaultAssets} />
+          </Suspense>
         </div>
 
         <section className="space-y-4">
@@ -57,14 +61,20 @@ export function VaultView() {
               </CardContent>
             </Card>
           ) : (
-            positions.map(({ key, asset, acct }) => (
-              <PositionCard key={key} asset={asset} acct={acct} account={account} dividends={dividends[key]} />
+            positions.map(({ id, asset, acct }) => (
+              <PositionCard
+                key={id}
+                asset={asset}
+                acct={acct}
+                account={account}
+                dividends={asset.key ? dividends[asset.key] : undefined}
+              />
             ))
           )}
         </section>
       </ConnectGate>
 
-      <LiquidationQueue account={account} assets={assets} />
+      <LiquidationQueue account={account} vaultAssets={vaultAssets} />
     </div>
   );
 }

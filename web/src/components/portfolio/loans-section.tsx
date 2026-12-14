@@ -83,7 +83,7 @@ export function LoansSection({ summary, loading }: { summary: PortfolioSummary; 
             </Link>
           </div>
         ) : (
-          summary.loans.map((l) => <LoanCard key={l.key} loan={l} />)
+          summary.loans.map((l) => <LoanCard key={l.holding.info.address} loan={l} />)
         )}
       </CardContent>
     </Card>

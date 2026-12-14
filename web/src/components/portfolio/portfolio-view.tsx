@@ -5,10 +5,11 @@ import { TriangleAlert } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useAccountData } from "@/hooks/use-account-data";
+import { useAccountAssets, useAllAssets } from "@/hooks/use-all-assets";
 import { useAssets } from "@/hooks/use-assets";
 
 import { ActivitySection } from "./activity-section";
-import { computePortfolio } from "./compute";
+import { computePortfolio, type PortfolioAccount, type PortfolioAsset } from "./compute";
 import { DividendsSection } from "./dividends-section";
 import { HoldingsTable } from "./holdings-table";
 import { LendingSection } from "./lending-section";
@@ -19,6 +20,20 @@ import { SummaryStats } from "./summary-stats";
 export function PortfolioView() {
   const account = useAccountData();
   const { assets, isLoading: assetsLoading, error: assetsError } = useAssets();
+  // Onboarded work-order tokens (spec 6.8) the wallet holds or has locked in the vault; seed assets stay as before.
+  const all = useAllAssets();
+  const held = useAccountAssets();
+  const onboarded = useMemo(() => {
+    const out: { assets: PortfolioAsset[]; accounts: PortfolioAccount[] } = { assets: [], accounts: [] };
+    for (const a of all.assets) {
+      if (a.source !== "onboarding") continue;
+      const acct = held.byAddress[a.address.toLowerCase()];
+      if (!acct || acct.walletBalance + acct.collateral + acct.debt + acct.earned + acct.divClaimable === 0n) continue;
+      out.assets.push({ ...a, key: null });
+      out.accounts.push({ ...acct, key: null });
+    }
+    return out;
+  }, [all.assets, held.byAddress]);
 
   const loading = account.isLoading || assetsLoading || (assets.length === 0 && !assetsError);
 
@@ -26,11 +41,11 @@ export function PortfolioView() {
     () =>
       computePortfolio({
         usdcBalance: account.usdc.balance,
-        assets,
-        accounts: account.assets,
+        assets: [...assets, ...onboarded.assets],
+        accounts: [...account.assets, ...onboarded.accounts],
         lenderValue: account.lender.value,
       }),
-    [account.usdc.balance, account.assets, account.lender.value, assets],
+    [account.usdc.balance, account.assets, account.lender.value, assets, onboarded],
   );
 
   return (

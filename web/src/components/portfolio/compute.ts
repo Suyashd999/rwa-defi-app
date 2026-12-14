@@ -10,12 +10,16 @@ import { borrowHeadroom, collateralValue, liquidationPrice, ltvBps } from "@/lib
  * Ownership rule: total owned = wallet balance + collateral locked in the vault.
  */
 
+/** Seed assets carry their AssetKey; onboarded work-order tokens (WO-n) have key null and are matched by address. */
+export type PortfolioAsset = Omit<AssetInfo, "key"> & { key: AssetKey | null };
+export type PortfolioAccount = Omit<AssetAccount, "key"> & { key: AssetKey | null };
+
 export type HoldingRow = {
-  key: AssetKey;
+  key: AssetKey | null;
   symbol: string;
   name: string;
-  info: AssetInfo;
-  account: AssetAccount;
+  info: PortfolioAsset;
+  account: PortfolioAccount;
   wallet: bigint;
   locked: bigint;
   /** wallet + locked */
@@ -30,7 +34,7 @@ export type HoldingRow = {
 };
 
 export type LoanRow = {
-  key: AssetKey;
+  key: AssetKey | null;
   symbol: string;
   holding: HoldingRow;
   collateral: bigint;
@@ -49,7 +53,7 @@ export type LoanRow = {
 };
 
 export type DividendRow = {
-  key: AssetKey;
+  key: AssetKey | null;
   symbol: string;
   address: `0x${string}`;
   /** RWAAssetToken.earned(wallet) */
@@ -79,21 +83,23 @@ export type PortfolioSummary = {
 
 export type PortfolioInput = {
   usdcBalance: bigint;
-  assets: readonly AssetInfo[];
-  accounts: readonly AssetAccount[];
+  assets: readonly PortfolioAsset[];
+  accounts: readonly PortfolioAccount[];
   lenderValue: bigint;
 };
 
 export function computePortfolio(input: PortfolioInput): PortfolioSummary {
   const holdings: HoldingRow[] = [];
   for (const info of input.assets) {
-    const account = input.accounts.find((a) => a.key === info.key);
+    const account = input.accounts.find((a) =>
+      info.key ? a.key === info.key : a.key === null && a.address.toLowerCase() === info.address.toLowerCase(),
+    );
     if (!account) continue;
     const total = account.walletBalance + account.collateral;
     const fv = info.fairValue;
     holdings.push({
       key: info.key,
-      symbol: info.symbol || ASSET_LABELS[info.key],
+      symbol: info.symbol || (info.key ? ASSET_LABELS[info.key] : info.address),
       name: info.name,
       info,
       account,

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 
 import { defiLendingVaultAbi } from "@/abi";
 import { AssetStatusBadge } from "@/components/asset-status-badge";
@@ -9,15 +10,15 @@ import { TokenAmountInput } from "@/components/token-amount-input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { UseAccountData } from "@/hooks/use-account-data";
-import type { UseAssets } from "@/hooks/use-assets";
+import { useChainTime } from "@/hooks/use-chain-time";
 import { useDeployment } from "@/hooks/use-deployment";
 import { useApproveAndSend } from "@/hooks/use-tx";
-import { ASSET_KEYS, ASSET_LABELS, type AssetKey } from "@/lib/assets";
 import { BPS, formatBps, formatToken, formatUsdc, parseUnitsStrict, TOKEN_DECIMALS, USDC_DECIMALS } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 import { ActionButton, KycReason, PreviewRow, STALE_MESSAGE } from "./ui-bits";
 import { previewBorrow } from "./vault-math";
+import { vaultAssetLabel, type UseVaultAssets } from "./use-vault-assets";
 
 const amountOf = (text: string, decimals: number): bigint | undefined =>
   text.trim() === "" ? 0n : parseUnitsStrict(text, decimals);
@@ -25,19 +26,37 @@ const amountOf = (text: string, decimals: number): bigint | undefined =>
 /** MAX borrow keeps a 0.1% margin so interest accruing before inclusion cannot trip the LTV check. */
 const MAX_BORROW_MARGIN_BPS = 10n;
 
-export function BorrowPanel({ account, assets }: { account: UseAccountData; assets: UseAssets }) {
+export function BorrowPanel({ account, vaultAssets }: { account: UseAccountData; vaultAssets: UseVaultAssets }) {
   const { deployment } = useDeployment();
   const { approveAndSend, isPending } = useApproveAndSend();
+  const { now } = useChainTime();
+  const searchParams = useSearchParams();
 
-  const [key, setKey] = useState<AssetKey>("INV_ACME");
+  // Seed key ("INV_ACME") or the lowercased token address of an onboarded asset.
+  const [key, setKey] = useState<string>("INV_ACME");
   const [collText, setCollText] = useState("");
   const [borrowText, setBorrowText] = useState("");
 
-  const asset = assets.byKey[key];
-  const acct = account.byKey[key];
+  // ?asset=<address> preselects that asset once it is known (spec 6.8).
+  const wanted = searchParams.get("asset")?.toLowerCase();
+  const wantedEntry = wanted ? vaultAssets.byAddress[wanted] : undefined;
+  const [appliedParam, setAppliedParam] = useState<string | undefined>();
+  useEffect(() => {
+    if (wantedEntry && appliedParam !== wanted) {
+      setKey(wantedEntry.id);
+      setAppliedParam(wanted);
+    }
+  }, [wantedEntry, wanted, appliedParam]);
+
+  const entry = vaultAssets.byId[key];
+  const asset = entry?.asset;
+  const acct = entry?.acct;
   const vault = account.vault;
   const verified = account.kyc?.isVerified ?? false;
-  const symbol = ASSET_LABELS[key];
+  const symbol = asset ? vaultAssetLabel(asset) : key === "GOLD_1G" ? "GOLD-1G" : "INV-ACME";
+  const onboarded = asset?.source === "onboarding";
+  // Onboarded work orders past their due date and still Active are unpaid (spec 6.8 borrow warning).
+  const overdue = onboarded && asset.status === 0 && now !== undefined && now >= asset.maturity;
 
   const addColl = amountOf(collText, TOKEN_DECIMALS);
   const addBorrow = amountOf(borrowText, USDC_DECIMALS);
@@ -135,8 +154,7 @@ export function BorrowPanel({ account, assets }: { account: UseAccountData; asse
       </CardHeader>
       <CardContent className="space-y-4">
         <div role="group" aria-label="Collateral asset" className="grid grid-cols-2 gap-2">
-          {ASSET_KEYS.map((k) => {
-            const a = assets.byKey[k];
+          {vaultAssets.entries.map(({ id: k, asset: a }) => {
             const active = k === key;
             return (
               <Button
@@ -153,7 +171,7 @@ export function BorrowPanel({ account, assets }: { account: UseAccountData; asse
                 }}
               >
                 <span className="flex w-full items-center justify-between gap-2">
-                  <span className="font-semibold">{ASSET_LABELS[k]}</span>
+                  <span className="font-semibold">{vaultAssetLabel(a)}</span>
                   {a && <AssetStatusBadge status={a.status} />}
                 </span>
                 <span className="text-xs font-normal text-muted-foreground">
@@ -171,7 +189,15 @@ export function BorrowPanel({ account, assets }: { account: UseAccountData; asse
         )}
         {asset && asset.status === 1 && (
           <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs text-amber-300">
-            {symbol} is in its grace period: the issuer has missed a payment. Fair value may drop if it defaults.
+            {onboarded
+              ? "In grace period: may default; fair value would drop to face x (1 - LGD)"
+              : `${symbol} is in its grace period: the issuer has missed a payment. Fair value may drop if it defaults.`}
+          </p>
+        )}
+        {overdue && (
+          <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs text-amber-300">
+            Past due date and unpaid: the fair value no longer discounts time (about face x (1 - PD x LGD)) although
+            payment has not arrived; borrowing against it is risky
           </p>
         )}
 

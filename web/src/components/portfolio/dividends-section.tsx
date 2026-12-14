@@ -77,7 +77,7 @@ export function DividendsSection({ summary, loading }: { summary: PortfolioSumma
             </TableHeader>
             <TableBody>
               {summary.dividends.map((d) => (
-                <TableRow key={d.key}>
+                <TableRow key={d.address}>
                   <TableCell className="font-medium">{d.symbol}</TableCell>
                   <TableCell>
                     <ClaimCell

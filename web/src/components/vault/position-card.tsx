@@ -8,24 +8,23 @@ import { AssetStatusBadge } from "@/components/asset-status-badge";
 import { HfGauge } from "@/components/hf-gauge";
 import { TokenAmountInput } from "@/components/token-amount-input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import type { AssetAccount, UseAccountData } from "@/hooks/use-account-data";
-import type { AssetInfo } from "@/hooks/use-assets";
+import type { UseAccountData } from "@/hooks/use-account-data";
 import { useDeployment } from "@/hooks/use-deployment";
 import { useApproveAndSend, useTx } from "@/hooks/use-tx";
-import { ASSET_LABELS } from "@/lib/assets";
 import { formatBps, formatToken, formatUsdc, parseUnitsStrict, TOKEN_DECIMALS, USDC_DECIMALS } from "@/lib/format";
 import { liquidationPrice, ltvBps, withdrawableCollateral } from "@/lib/risk";
 
 import type { DividendInputs } from "./use-dividend-preview";
 import { ActionButton, KycReason, PreviewRow, STALE_MESSAGE } from "./ui-bits";
+import { vaultAssetLabel, type VaultAccount, type VaultAsset } from "./use-vault-assets";
 import { padDebt, pendingCoupons, repayAllAmount, settlePreview } from "./vault-math";
 
 const amountOf = (text: string, decimals: number): bigint | undefined =>
   text.trim() === "" ? 0n : parseUnitsStrict(text, decimals);
 
 type CardProps = {
-  asset: AssetInfo;
-  acct: AssetAccount;
+  asset: VaultAsset;
+  acct: VaultAccount;
   account: UseAccountData;
   dividends: DividendInputs | undefined;
 };
@@ -41,7 +40,7 @@ function Metric({ label, children }: { label: string; children: React.ReactNode 
 
 /** Per-asset position: metrics + repay / withdraw collateral / dividends / settlement actions. */
 export function PositionCard({ asset, acct, account, dividends }: CardProps) {
-  const symbol = ASSET_LABELS[asset.key];
+  const symbol = vaultAssetLabel(asset);
   const fv = asset.fairValue;
   const cfg = asset.config;
   const hasDebt = acct.debt > 0n;
@@ -101,7 +100,7 @@ function RepayForm({ asset, acct, account }: Omit<CardProps, "dividends">) {
   const { deployment } = useDeployment();
   const { approveAndSend, isPending } = useApproveAndSend();
   const [text, setText] = useState("");
-  const symbol = ASSET_LABELS[asset.key];
+  const symbol = vaultAssetLabel(asset);
   const user = account.address;
 
   const amt = amountOf(text, USDC_DECIMALS);
@@ -166,7 +165,7 @@ function WithdrawCollateralForm({ asset, acct, account }: Omit<CardProps, "divid
   const { deployment } = useDeployment();
   const { send, isPending } = useTx();
   const [text, setText] = useState("");
-  const symbol = ASSET_LABELS[asset.key];
+  const symbol = vaultAssetLabel(asset);
   const fv = asset.fairValue;
 
   const hasDebt = acct.debt > 0n;
@@ -227,14 +226,14 @@ function DividendBox({
   user,
   dividends,
 }: {
-  asset: AssetInfo;
-  acct: AssetAccount;
+  asset: VaultAsset;
+  acct: VaultAccount;
   user: Address | undefined;
   dividends: DividendInputs | undefined;
 }) {
   const { deployment } = useDeployment();
   const { send, isPending } = useTx();
-  const symbol = ASSET_LABELS[asset.key];
+  const symbol = vaultAssetLabel(asset);
 
   const preview = dividends
     ? pendingCoupons({ collateral: acct.collateral, debt: acct.debt, ...dividends })
@@ -300,10 +299,10 @@ function DividendBox({
 
 /* --------------------------------------------------------------- settlement */
 
-function SettleBox({ asset, acct, user }: { asset: AssetInfo; acct: AssetAccount; user: Address | undefined }) {
+function SettleBox({ asset, acct, user }: { asset: VaultAsset; acct: VaultAccount; user: Address | undefined }) {
   const { deployment } = useDeployment();
   const { send, isPending } = useTx();
-  const symbol = ASSET_LABELS[asset.key];
+  const symbol = vaultAssetLabel(asset);
   const p = settlePreview(acct.collateral, asset.faceValuePerToken, acct.debt);
 
   const run = () =>

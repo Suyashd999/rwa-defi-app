@@ -7,20 +7,19 @@ import { HfGauge } from "@/components/hf-gauge";
 import { TokenAmountInput } from "@/components/token-amount-input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { UseAccountData } from "@/hooks/use-account-data";
-import type { AssetInfo } from "@/hooks/use-assets";
 import { useDeployment } from "@/hooks/use-deployment";
 import { useApproveAndSend } from "@/hooks/use-tx";
-import { ASSET_LABELS } from "@/lib/assets";
 import { formatBps, formatToken, formatUsdc, parseUnitsStrict, shortAddr, toInputString, USDC_DECIMALS } from "@/lib/format";
 
 import type { BorrowerRow } from "./use-borrowers";
 import { ActionButton, KycReason, PreviewRow, STALE_MESSAGE } from "./ui-bits";
 import { HF_ONE, liquidationQuote } from "./vault-math";
+import { vaultAssetLabel, type VaultAsset } from "./use-vault-assets";
 
 type Props = {
   /** undefined = dialog closed */
   row: BorrowerRow | undefined;
-  asset: AssetInfo | undefined;
+  asset: VaultAsset | undefined;
   account: UseAccountData;
   onClose: () => void;
 };
@@ -42,13 +41,13 @@ function LiquidateForm({
   onDone,
 }: {
   row: BorrowerRow;
-  asset: AssetInfo;
+  asset: VaultAsset;
   account: UseAccountData;
   onDone: () => void;
 }) {
   const { deployment } = useDeployment();
   const { approveAndSend, isPending } = useApproveAndSend();
-  const symbol = ASSET_LABELS[row.key];
+  const symbol = vaultAssetLabel(asset);
   const fv = asset.fairValue;
   const hf = row.hf;
 
