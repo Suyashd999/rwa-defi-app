@@ -45,8 +45,8 @@ export function VaultView() {
       <PoolStats vault={account.vault} />
 
       <ConnectGate message="Connect your wallet to lend, borrow and manage positions.">
-        <div className="grid items-start gap-6 lg:grid-cols-12">
-          <div className="lg:col-span-5">
+        <div className="grid gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-5 [&>[data-slot=card]]:h-full">
             <LendPanel account={account} />
           </div>
           <div className="lg:col-span-7">

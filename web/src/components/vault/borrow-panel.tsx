@@ -231,7 +231,7 @@ export function BorrowPanel({ account, assets }: { account: UseAccountData; asse
           </div>
         </Panel>
 
-        <ActionButton fit onClick={submit} reason={reason} pending={isPending}>
+        <ActionButton onClick={submit} reason={reason} pending={isPending}>
           {submitLabel}
         </ActionButton>
       </CardContent>
