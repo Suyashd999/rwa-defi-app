@@ -1142,3 +1142,217 @@ Each review issue was checked against the code on `feature/asset-onboarding` (co
 | 16 | minor | `useSearchParams` without Suspense on unowned static pages | **Fixed.** Rule added in the section 6 intro and section 9: the boundary lives inside the owned client views; page files stay unowned. |
 | 17 | minor | Immutable `platformAdmin`; servicer change does not reach existing tokens | **Fixed.** `platformAdmin` replaced by settable `tokenAdmin` (`setTokenAdmin`, `TokenAdminSet`, C51), read at tokenize; Roles card gains `(WO-n, OPERATOR_ROLE)` and `(WO-n, DEFAULT_ADMIN_ROLE)` targets for servicing hand-over on existing tokens. |
 | 18 | minor | Debtor response recovery undocumented; approve does not re-check debtor KYC | **Fixed.** Recovery path documented in 2.2, the 6.6 branch map, the 6.5 debtor card and demo B4; `approve` re-checks `registry.isVerified(debtor)` (C53) and the review panel warns when the debtor's KYC expired since confirming. |
+
+---
+
+## 11. Foundation API (as built)
+
+Built by the foundation agent on `feature/asset-onboarding` (commit `d7f6d1e`). Screen agents import from these paths; signatures below are exact. Everything in 6.9 exists with the spec's signature; **additions** (optional fields, extra helpers) are marked "+". Hooks are `"use client"`, return empty data / `isDeployed: false` when `AssetOnboarding` is absent, never throw and never `console.error`. All on-chain numbers are `bigint` (risk params are `number` bps, as in 6.9).
+
+### 11.1 Deviations from 6.9 (with reasons)
+
+| Item | As built | Reason |
+|---|---|---|
+| `OnboardingConfig` | defined in `lib/onboarding.ts`, re-exported from `hooks/use-onboarding.ts` | `lib/onboarding-guards.ts` (pure) needs the type without importing a hook module |
+| `BaseGuardCtx` | + `loading?: boolean`, + `isDeployed?: boolean` | `config` is non-optional in 6.9; while it loads, `useBaseGuardCtx` passes a zero config plus `loading: true`, and every guard returns "Loading…" (never passes on placeholder data) |
+| `GuardCtx` | + `issuerVerified?`, `balance?`, `disputeReason?`, `note?`, `riskParams?`, `debtorCheck?` | C07 / C10 when the admin acts for an issuer; list / redeem balance checks; C32 text "Debtor disputed: <reason>"; dialogs can run the same guard over their form inputs (checked only when provided) |
+| `buildGuardCtx` `extra` | + `issuerVerified?` | as above |
+| `guards.list` | amount / balance checks only when `ctx.amount` / `ctx.balance` are provided | lets `allTransitions` and `nextActionsFor` offer "List on marketplace" before an amount is typed |
+| `guards.buy` without `ctx.listing` | `{ ok: false, reason: "Pick a listing on the Market." }` | branch map shows Buy as an entry point; the real check runs per listing |
+| `nextActionsFor` | excludes `buy`, `borrow`, `rerate`, `redeem` | they are always available to many wallets and would flood "Your next actions"; they still appear in `allTransitions` (branch map) |
+| `useUniquenessCheck` | an owner equal to `selfId` is reported as `0n` | resubmit: the application's own locks are not conflicts (C20 / C21 `owner == id`) |
+| `useApplications({ validator })` | matches `validator` **or** `approvedBy` | "current or past validator" (4.3 step 1) without an extra log scan |
+| `useIssuer` | `effectiveLimit` = `exposureLimitOf(addr)` read from chain | exact contract value |
+| `useAllAssets` | factory assets that are neither seed (`INV_ACME`, `GOLD_1G`) nor onboarded (`applicationIdByToken == 0`) are omitted | no provenance / unknown origin; the type has only `"seed" | "onboarding"` |
+| `useNotifications` derived items | `blockNumber: 0n`, `unread: false`, `actionNeeded: true`, listed first | state-based items have no block; counting them as unread would keep the badge non-zero forever. The bell shows them in an "Action needed" section |
+| Notifications | the connected wallet's own actions are never notified | noise |
+| `useSellerListings` | returns non-cancelled listings (remaining may be `0n` when fully filled), newest first | fills history stays visible |
+| `use-activity.ts` onboarded assets (6.9 last paragraph) | **not done** | changing the demo activity feed was left out of this pass to avoid demo risk; `ActivityItem` is unchanged. Open item for the foundation owner |
+| Placeholder pages | `/issuer`, `/review`, `/debtor`, `/journey` + `/journey/[id]` | the notification bell links to `/journey/<id>`; the placeholder prevents a 404 until journey-admin replaces it |
+| `web/.env.example` `DOCUMENT_STORE_DIR=` | **not added** | the file is blocked by this environment's permission rules; the route reads `process.env.DOCUMENT_STORE_DIR` (empty / unset = `web/.data/documents`) |
+
+### 11.2 `web/src/lib/onboarding.ts` (pure)
+
+```ts
+export const ISSUER_STATUSES; export type IssuerStatus;            // as 6.9
+export const APP_STATES; export type AppState;                      // as 6.9
+export const DEBTOR_STATUSES; export type DebtorStatus;             // as 6.9
+export type DisplayStage;                                           // as 6.9
+export const APP_STATE_LABELS: Record<AppState, string>;            // + "InReview" -> "In review", ...
+export const OPEN_STATES: readonly AppState[];                      // + Submitted, InReview, ChangesRequested, Approved
+export const EXPOSURE_STATES: readonly AppState[];                  // + 2.4
+export const TERMINAL_STATES: readonly AppState[];                  // +
+export function appStateFromCode(code: number | bigint): AppState;  // +
+export function issuerStatusFromCode(code: number | bigint): IssuerStatus; // +
+export function debtorStatusFromCode(code: number | bigint): DebtorStatus; // +
+export type RiskParams; export const RISK_BOUNDS; export const DEFAULT_RISK_PARAMS; // as 6.9
+export function validateRiskParams(p: RiskParams): { ok: true } | { ok: false; field: keyof RiskParams; reason: string };
+export type Application; export type IssuerProfile; export type SubmitInput; export type OnboardingConfig; // as 6.9
+export type RawApplication; export type RawIssuerProfile;           // + viem-decoded structs
+export function toApplication(raw: RawApplication, chainId: number, onboarding: Address): Application; // +
+export function toIssuerProfile(address: Address, raw: RawIssuerProfile, defaultExposureLimit: bigint): IssuerProfile; // +
+export function refKeyOf(debtor: Address, workOrderRef: string): Hex;
+export function termsHashOf(chainId: number, onboarding: Address, app: Pick<Application, "id" | "revision" | "issuer" | "debtor" | "faceAmount" | "dueDate" | "documentHash" | "refKey">): Hex;
+export const MAX_REF_LENGTH = 32; export const MAX_NAME_LENGTH = 64; export const MAX_NOTE_LENGTH = 280; // +
+export function normalizeRef(input: string): string;
+export function byteLength(s: string): number;                      // + UTF-8 bytes (contract checks bytes)
+export function isValidNote(note: string | undefined): boolean;     // + C28
+export function displayStage(app: Application, tokenStatus: AssetStatusCode | undefined, now: bigint): DisplayStage;
+export function isExpirable(app: Pick<Application, "state" | "dueDate">, now: bigint | undefined): boolean; // + amber chip rule
+export type StageTone = "neutral" | "amber" | "emerald" | "red" | "muted"; // +
+export const STAGE_TONES: Record<DisplayStage, StageTone>;          // + 6.1 colours
+export const tokenSymbolOf: (id: bigint) => string;                 // + "WO-<id>"
+export function dueText(dueDate: bigint, now: bigint | undefined): string; // + "due in 6d 23h"
+export const REVERT_MESSAGES: Record<string, string>;               // every AssetOnboarding revert string (unit-tested against the .sol)
+export function revertMessage(reason: string): string;              // +
+export function applicationSummary(app: Pick<Application, "workOrderRef" | "faceAmount" | "dueDate">): string; // +
+export function issuerLabel(p: Pick<IssuerProfile, "companyName" | "address"> | undefined, fallback?: Address): string; // +
+```
+
+### 11.3 `web/src/lib/onboarding-guards.ts` (pure)
+
+```ts
+export type Guard; export type BaseGuardCtx; export type TokenState; export type ListingState; export type GuardCtx; // 6.9 + 11.1
+export type ActionId; export type GuardResult; export type Transition;                                              // as 6.9
+export const guards: Record<ActionId, (app: Application | undefined, ctx: GuardCtx) => GuardResult>;
+//   Issuer-admin guards (approveIssuer, rejectIssuer, suspendIssuer, reinstateIssuer) take app = undefined and
+//   ctx.issuer = the TARGET issuer profile, ctx.issuerVerified = its KYC.
+//   pay / dispute / withdraw / release / cancel / expire / reconcile / writeOff are never blocked by pause.
+export const MSG: { readonly [k: string]: string };                 // + shared UI messages (section 3 texts)
+export const notAvailable: (state: AppState) => string;             // + "Not available while the application is <state>."
+export const issuerBlocked: (status: string) => string;             // + C08 text
+export const onlyDebtor: (debtor: Address) => string;               // + C24 text
+export type SubmitCheckInput = Partial<SubmitInput> & { selfId?: bigint; oldFaceAmount?: bigint; docOwner?: bigint; refOwner?: bigint; docTokenized?: boolean }; // +
+export function checkSubmitInput(input: SubmitCheckInput, ctx: BaseGuardCtx): Guard;               // + C11-C21 in contract order, chain time
+export function checkIssuerApplication(companyName: string, profileHash: string | undefined): Guard; // + C05, C06
+export function buildGuardCtx(base: BaseGuardCtx, app: Application, issuerByAddr: Map<string, IssuerProfile>, tokenByAddr: Map<string, TokenState>, extra?: { debtorVerified?: boolean; claimerIsValidator?: boolean; issuerVerified?: boolean }): GuardCtx;
+export function allTransitions(app: Application, ctx: GuardCtx): Transition[];
+export function recoveryHint(app: Application): string | undefined;  // + 2.2 debtor re-respond path text
+export function nextActionsFor(apps: Application[], ctxById: Map<bigint, GuardCtx>): Transition[];
+```
+
+Transition `href`s: issuer `/issuer?app=<id>`, debtor `/debtor?app=<id>`, validator `/review?app=<id>`, admin / operator / risk admin `/admin#onboarding`, anyone `/journey/<id>`, buy `/market?asset=<token>`, borrow `/vault?asset=<token>`.
+
+### 11.4 Other pure modules
+
+`web/src/lib/demo-wallets.ts`: `DEMO_WALLETS: { index: number; address: Address; persona: string }[]`; `personaOf(address: string | undefined | null, chainId: number): string | undefined` (31337 only).
+
+`web/src/lib/documents.ts` (shared by the API and the browser): `MAX_DOCUMENT_BYTES`, `MAX_REQUEST_BYTES`, `STORE_MAX_FILES`, `STORE_MAX_BYTES`, `DEMO_STORAGE_NOTICE` (exact 5 notice), `type DocumentKind`, `DOCUMENT_KINDS`, `ALLOWED_CONTENT_TYPES`, `DOCUMENT_ACCEPT`, `detectDocumentKind(bytes: Uint8Array): DocumentKind | undefined`, `kindMatchesDeclared(kind: DocumentKind | undefined, declared: string): boolean`, `normalizeDocumentHash(input: string | undefined | null): Hex | undefined`, `isValidDocumentHash(input: string | undefined | null): input is Hex`, `STORED_FILE_RE`, `CONTENT_TYPE_BY_EXT`, `precheckDocument(file: { size: number; type: string }): string | undefined`, `documentUrl(hash: Hex): string`.
+
+`web/src/lib/logs.ts` (chunked raw `eth_getLogs` with OR topic filters, used by the event hooks): `LOG_CHUNK`, `LOG_PARALLEL`, `type TopicFilter`, `mapLimit`, `blockRanges`, `topicOf(value: bigint | Address): Hex`, `chunk<T>(items, size): T[][]`, `getLogsChunked(client, { address, topics?, fromBlock, toBlock }): Promise<Log[]>`, `byBlockAndIndex`, `txSenders(client, chainId, hashes): Promise<Map<string, Address>>` (cached), `blockTimestamps(client, blockHashes): Promise<Map<string, bigint>>` (cached by block hash, safe across anvil restarts), `resetLogCaches(): void`.
+
+### 11.5 Hooks
+
+`web/src/hooks/use-onboarding.ts`
+```ts
+export type { OnboardingConfig };
+export const VALIDATOR_ROLE: Hex; export const DEFAULT_ADMIN_ROLE: Hex;                                   // +
+export function useOnboardingAddresses(): { onboarding: Address | undefined; lens: Address | undefined; chainId: number; isDeployed: boolean }; // +
+export function useOnboardingConfig(): { config: OnboardingConfig | undefined; isDeployed: boolean; isLoading: boolean; error: Error | null; refetch: () => void };
+export type ApplicationsFilter = { issuer?: Address; debtor?: Address; validator?: Address; states?: AppState[] };
+export function useApplications(filter?: ApplicationsFilter): { applications: Application[]; byId: Map<bigint, Application>; isLoading: boolean; error: Error | null; refetch: () => void };
+//   AssetOnboardingLens.getApplications in pages of 100 (falls back to multicall getApplication without the lens); newest first; polled POLL_MS.
+export function useApplication(id: bigint | undefined): { application: Application | undefined; isLoading: boolean; error: Error | null; refetch: () => void };
+export function useIssuer(address?: Address): { issuer: IssuerProfile | undefined; isLoading: boolean; refetch: () => void };
+export function useIssuers(opts?: { page?: number; pageSize?: number; status?: IssuerStatus }): { issuers: IssuerProfile[]; total: number; isLoading: boolean; error: Error | null; refetch: () => void };
+//   page is 0-based; pageSize default 25, max 100; order Pending, Approved, Suspended, Rejected, then newest appliedAt.
+export function useOnboardingRoles(): { isDeployed: boolean; isOnboardingAdmin: boolean; isValidator: boolean; issuerStatus: IssuerStatus; isActiveIssuer: boolean; debtorApplicationCount: number; isLoading: boolean };
+export function useUniquenessCheck(input: { documentHash?: Hex; debtor?: Address; workOrderRef?: string; selfId?: bigint }): { docOwner: bigint | undefined; refOwner: bigint | undefined; docTokenized: boolean; isLoading: boolean };
+export function useBaseGuardCtx(): BaseGuardCtx;
+export function useGuardCtxMap(apps: Application[]): Map<bigint, GuardCtx>;
+//   one multicall: per issuer getIssuer + exposureLimitOf + isVerified; per debtor isVerified; per claimer hasRole(VALIDATOR);
+//   per token status, graceEndsAt, RiskEngine.fairValue, hasRole(OPERATOR / DEFAULT_ADMIN, me), hasRole(OPERATOR, AssetOnboarding), balanceOf(me) -> ctx.balance.
+export function useGuardCtx(app?: Application): GuardCtx;
+export function useApplicationHistory(app?: Application): { docHistory: Application[]; refHistory: Application[]; isLoading: boolean };
+export function useKycSource(address?: Address): { source: "self" | "admin" | "system" | "none" | undefined; setBy?: Address; expiresAt?: bigint; isLoading: boolean };
+```
+
+`web/src/hooks/use-onboarding-actions.ts`
+```ts
+export type RoleTarget;                                              // as 6.9
+export const ROLE_HASHES: Record<RoleTarget["role"], Hex>;          // +
+export function roleTargetLabel(t: RoleTarget): string;              // + "AssetOnboarding.VALIDATOR_ROLE" / "WO-3.OPERATOR_ROLE"
+export type OnboardingActions;                                       // + the return type below
+export function useOnboardingActions(): OnboardingActions;
+//   every 6.9 function with its 6.9 signature, plus:
+//   enterGrace(token: Address) "Enter grace"; cure(token: Address) "Cure"; markDefaulted(token: Address) "Mark defaulted";
+//   redeem(token: Address, symbol: string, amount: bigint) "Redeem <symbol>".
+//   Labels: Apply as issuer, Submit work order, Resubmit application, Withdraw application, Confirm work order,
+//   Dispute work order, Approve USDC (1/2) + Pay work order (2/2), Claim review, Release review, Request changes,
+//   Approve application, Reject application, Tokenize, Cancel application, Expire application, Reconcile settlement,
+//   Write off, Approve issuer, Reject issuer, Suspend issuer, Reinstate issuer, Set exposure limit,
+//   Set default exposure limit, Set tenor bounds, Set servicer, Set token admin, Pause onboarding / Unpause onboarding,
+//   Grant role, Revoke role. All go through useTx (gas estimate first: decoded revert without a wallet prompt;
+//   2x headroom on 31337, 1.3x elsewhere). submitApplication / resubmit pass workOrderRef through normalizeRef.
+```
+
+`web/src/hooks/use-onboarding-events.ts`
+```ts
+export type TimelineEntry; export type Notification;                 // as 6.9
+export type ParsedEvent;                                              // +
+export function eventActor(e: ParsedEvent): Address | undefined;     // + caller carried by the event, else undefined (tx.from used)
+export function describeEvent(e: ParsedEvent, who: (a: unknown) => string, opts?: { firstConfig?: boolean }): { label: string; note?: string; tone: TimelineEntry["tone"] } | undefined; // +
+export function useApplicationTimeline(id: bigint | undefined): { entries: TimelineEntry[]; isLoading: boolean; error: Error | null; refetch: () => void };
+//   chronological; onboarding events (id topic) + token StatusChanged / Redeemed + RiskEngine ConfigSet + marketplace Listed / Filled / Cancelled + vault events; polled POLL_MS * 2.
+export type PriorOutcome = { id: bigint; eventName?: string; actor?: Address; reason?: string; stateBefore?: "Submitted" | "InReview" | "ChangesRequested" | "Approved" }; // +
+export function usePriorOutcomes(ids: bigint[]): { outcomes: Map<bigint, PriorOutcome>; isLoading: boolean };  // + re-shopping history
+export function useDisputeReason(app: Application | undefined): string | undefined;                              // + C32 text for the review screen
+export function useNotifications(): { items: Notification[]; unreadCount: number; markAllRead: () => void; isLoading: boolean };
+export function useRoleHolders(): { holders: { target: RoleTarget; accounts: Address[] }[]; isLoading: boolean; error: Error | null };
+```
+
+`web/src/hooks/use-chain-time.ts`: `useChainTime(): { now: bigint | undefined; blockNumber: bigint | undefined }`; `useChainNowTicking(): bigint | undefined`; `useTimeTravel(): { canTravel: boolean; advance(seconds: number): Promise<boolean>; isPending: boolean }` (integer seconds 1..10 years; toast `Advance chain time`).
+
+`web/src/hooks/use-documents.ts`: `useDocumentUpload(): { upload(file: File): Promise<{ hash: Hex; size: number; contentType: string } | null>; isUploading: boolean; error: string | null }`; `useDocumentVerification(hash: Hex | undefined): { result: "match" | "mismatch" | "missing" | "error" | undefined; isLoading: boolean }`; `documentUrl(hash: Hex): string`.
+
+`web/src/hooks/use-all-assets.ts`: `type Provenance`, `type AnyAssetInfo`, `useAllAssets(): { assets: AnyAssetInfo[]; byAddress: Record<string, AnyAssetInfo>; isLoading: boolean; error: Error | null; refetch: () => void }`, `type AnyAssetAccount`, `useAccountAssets(): { byAddress: Record<string, AnyAssetAccount>; isLoading: boolean; refetch: () => void }`. `Provenance.issuerName` is filled from `getIssuer` (empty string until loaded).
+
+`web/src/hooks/use-market-actions.ts`: `useCreateListing(): { createListing(asset: Address, symbol: string, amount: bigint, pricePerToken: bigint): Promise<TxResult | null>; isPending: boolean }`; + `useCancelListing(): { cancelListing(id: bigint): Promise<TxResult | null>; isPending: boolean }` ("Cancel listing"); `type SellerListing`; `useSellerListings(seller: Address | undefined): { listings: SellerListing[]; isLoading: boolean }`.
+
+`web/src/hooks/use-assets.ts` (behaviour unchanged): + `assetReadCalls(address: Address, deployment: { chainId: number; RiskEngine: Address }): ReadCall[]`, + `ASSET_READS_PER_ASSET`, + `parseAssetReads(slice: readonly CallResult[], address: Address): Omit<AssetInfo, "key">` (the existing 13 reads and parsing, extracted so `useAllAssets` shares them).
+
+### 11.6 Components
+
+`web/src/components/nav.tsx`: `NAV_ITEMS` (all nine tabs in 6.2 order), + `type NavVisibility`, + `isNavItemVisible(href, v: NavVisibility): boolean` (pure 6.2 rule), `Nav()`.
+`web/src/components/site-header.tsx`: renders `<NotificationsBell />` left of `<KycBadge />`.
+
+`web/src/components/onboarding-shared/` (barrel `index.ts` re-exports all):
+
+| Export | File | Signature / notes |
+|---|---|---|
+| `AppStageBadge` | `badges.tsx` | `({ stage: DisplayStage; className? })`, 6.1 colours, `data-stage` |
+| `AppStateBadge` + | `badges.tsx` | `({ state: AppState; className? })`, `data-testid="app-state"`, text = AppState name |
+| `DebtorStatusBadge` | `badges.tsx` | `({ status: DebtorStatus; revision: number; className? })`, `data-testid="debtor-status"`, text e.g. `Confirmed (rev 1)` |
+| `IssuerStatusBadge` + | `badges.tsx` | `({ status: IssuerStatus; className? })`, `data-testid="issuer-status"` |
+| `PastDueChip` + | `badges.tsx` | `({ className? })` "Past due date: can be expired" |
+| `RoleChip` + | `badges.tsx` | `({ label: string; tone?: StageTone; className? })` |
+| `TONE_CLASSES` + | `badges.tsx` | `Record<StageTone, string>` |
+| `AddressLabel` | `address-label.tsx` | `({ address: string \| null \| undefined; className?; showPersona? = true })` short address + persona (31337) + copy |
+| `ApplicationTimeline` | `application-timeline.tsx` | `({ entries: TimelineEntry[]; compact?: boolean; className? })`, compact = last 3, `data-testid="timeline"` |
+| `JourneyStepper` | `application-timeline.tsx` | `({ app: Application; entries: TimelineEntry[]; className? })`, `data-testid="journey-stepper"` |
+| `ApplicationHistory` | `application-history.tsx` | `({ app: Application })`, prior same-document / same-reference outcomes + "Possible re-shopping" alert, `data-testid="application-history"` |
+| `priorText`, `isReshoppingSignal` + | `application-history.tsx` | pure text / banner rule ("Same document as #3: Rejected by 0x9965…: <reason>", "Same reference as #5: Withdrawn while InReview") |
+| `ChainCountdown` | `chain-countdown.tsx` | `({ target: bigint; className?; showDate? = false })` "in 6d 23h" / "2h 10m ago", chain time |
+| `DocumentLink` | `documents.tsx` | `({ hash: Hex; showVerify?: boolean; label? = "Document"; className? })` |
+| `DocumentVerificationBadge` + | `documents.tsx` | `({ hash: Hex })` "Hash matches on-chain record" / "MISMATCH" / "File missing from demo storage", `data-testid="document-verification"` |
+| `DocumentUploadField` | `documents.tsx` | `({ label: string; onUploaded: (doc: { hash: Hex; size: number; contentType: string }) => void; disabled?; className? })`, shows the demo-storage notice; `data-testid="document-uploaded"` on success |
+| `GuardedButton` | `guarded-button.tsx` | `({ guard: GuardResult; isPending?; onClick: () => void; children; variant?; size?; className?; showReason? = true; type? })`, reason in tooltip and as text; amber warning when `guard.ok && guard.warning` |
+| `DisabledReason`, `GuardWarning` + | `guarded-button.tsx` | `({ reason \| warning: string \| undefined; className? })`; `data-testid="disabled-reason"` |
+| `ReasonDialog` | `reason-dialog.tsx` | `({ title; actionLabel; onSubmit: (reason: string) => Promise<unknown>; destructive?; triggerLabel?; guard?; isPending?; description?; fieldLabel?; placeholder?; triggerVariant?; triggerSize? })`; 1..280 bytes, counter, public-data warning; closes when `onSubmit` resolves truthy (a `TxResult`) |
+| `PUBLIC_NOTE_WARNING` + | `reason-dialog.tsx` | string |
+| `KycSourceBadge` | `kyc-source-badge.tsx` | `({ address: Address \| null \| undefined })`, `data-testid="kyc-source"` |
+| `EmptyState` + | `empty-state.tsx` | `({ title: string; description?: ReactNode; action?: ReactNode; className? })` |
+| `NotDeployedNotice` + | `empty-state.tsx` | `({ className? })` "Asset onboarding is not deployed on this network" |
+| `NotificationsBell` + | `notifications-bell.tsx` | `()`; connected + deployed only; `data-testid="notifications-bell"` / `"notifications-unread"`; "Mark all read" |
+
+### 11.7 Document API
+
+`web/src/app/api/documents/route.ts` (`POST`), `web/src/app/api/documents/[hash]/route.ts` (`GET`), `web/src/app/api/documents/store.ts` (`storeDir()`, `storeStats(dir)`, `bumpStoreStats`, `resetStoreStatsCache`). Behaviour exactly as section 5 (411 / 413 / 415 / 400 / 507 / 500, idempotent `existed`, temp file + rename, sandbox CSP on GET). GET additionally answers 400 for malformed percent-encoding. Server log lines carry only an error code.
+
+### 11.8 Placeholder pages (to be replaced by the screen agents)
+
+`web/src/app/issuer/page.tsx` (h1 "Issuer"), `web/src/app/review/page.tsx` (h1 "Review: Platform validation desk"), `web/src/app/debtor/page.tsx` (h1 "Debtor"), `web/src/app/journey/page.tsx` (h1 "Journey"), `web/src/app/journey/[id]/page.tsx` (h1 "Journey #<id>"). Each exports `metadata = { title: "<Page> · RWA Vault" }`.
+
+### 11.9 Tests
+
+`web/src/lib/onboarding.test.ts` (termsHash parity with the forge vector `test_termsHash_vector` and a `cast abi-encode` vector, refKey parity with the deployed contract, state labels / display stage, risk bounds, notes, revert-message coverage of every `AssetOnboarding.sol` revert string), `web/src/lib/onboarding-guards.test.ts` (every guard family incl. pay-while-paused, C31 order, buy / borrow blocks and warnings, `checkSubmitInput`, `buildGuardCtx`, `allTransitions`, `nextActionsFor` with a multi-application `ctxById`), `web/src/app/api/documents/route.test.ts` (magic bytes and mismatch, hash validation and traversal, 411, 413 header and body, 415, 400, 507 with a temp `DOCUMENT_STORE_DIR`, GET headers incl. CSP, 404). Fixture: `web/src/lib/onboarding.fixtures.ts`.
