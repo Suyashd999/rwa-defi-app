@@ -17,7 +17,8 @@ export type Listing = {
   id: bigint;
   seller: Address;
   asset: Address;
-  assetKey: AssetKey;
+  /** seed asset key; null for an onboarded work-order token (resolved through `useAllAssets().byAddress`) */
+  assetKey: AssetKey | null;
   /** 18dp tokens still for sale */
   remaining: bigint;
   /** USDC 6dp per 1e18 tokens */
@@ -28,10 +29,12 @@ export type Listing = {
   sellerAllowance: bigint;
   /** false when balance or allowance < remaining: the order book hides these (the seller still sees them) */
   funded: boolean;
+  /** true once the seller's balance and allowance have been read (before that `funded` is false) */
+  fundingKnown: boolean;
 };
 
 export type UseListings = {
-  /** every live listing (seller != 0, remaining > 0) on a known asset, funded or not; newest first */
+  /** every live listing (seller != 0, remaining > 0) on a known asset (seed or onboarded), funded or not; newest first */
   listings: Listing[];
   nextId: bigint | undefined;
   isLoading: boolean;
@@ -44,8 +47,10 @@ const ZERO = "0x0000000000000000000000000000000000000000";
 /**
  * Reads RWAMarketplace.nextId + listings(i) (multicall), then each seller's token balance and allowance
  * to the marketplace. Deleted (seller == 0), empty (remaining == 0) and unknown-asset listings are dropped.
+ * `onboarded` (lowercase address -> asset, from `useAllAssets().byAddress`) makes listings on onboarded
+ * work-order tokens known; seed assets are always resolved from the deployment as before.
  */
-export function useListings(): UseListings {
+export function useListings(onboarded?: Record<string, unknown>): UseListings {
   const { deployment, isSupported } = useDeployment();
   const cid = deployment.chainId;
   const market = deployment.RWAMarketplace;
@@ -80,22 +85,24 @@ export function useListings(): UseListings {
     query: { enabled: isSupported && ids.length > 0, refetchInterval: POLL_MS },
   });
 
-  type Raw = { id: bigint; seller: Address; asset: Address; assetKey: AssetKey; remaining: bigint; pricePerToken: bigint };
+  type Raw = { id: bigint; seller: Address; asset: Address; assetKey: AssetKey | null; remaining: bigint; pricePerToken: bigint };
+  const knownOnboarded = useMemo(() => Object.keys(onboarded ?? {}).sort().join(","), [onboarded]);
   const raw = useMemo<Raw[]>(() => {
     const d = listingsQ.data as readonly CallResult[] | undefined;
     if (!d) return [];
+    const known = new Set(knownOnboarded ? knownOnboarded.split(",") : []);
     const out: Raw[] = [];
     ids.forEach((id, i) => {
       const t = pick<readonly [Address, Address, bigint, bigint]>(d, i);
       if (!t) return;
       const [seller, asset, remaining, pricePerToken] = t;
       if (seller === ZERO || remaining === 0n) return;
-      const assetKey = assetKeyByAddress(deployment, asset);
-      if (!assetKey) return;
+      const assetKey = assetKeyByAddress(deployment, asset) ?? null;
+      if (!assetKey && !known.has(asset.toLowerCase())) return;
       out.push({ id, seller, asset, assetKey, remaining, pricePerToken });
     });
     return out;
-  }, [listingsQ.data, ids, deployment]);
+  }, [listingsQ.data, ids, deployment, knownOnboarded]);
 
   const fundingCalls = useMemo<ReadCall[]>(
     () =>
@@ -122,6 +129,7 @@ export function useListings(): UseListings {
         sellerBalance,
         sellerAllowance,
         funded: d !== undefined && sellerBalance >= l.remaining && sellerAllowance >= l.remaining,
+        fundingKnown: d !== undefined && pick<bigint>(d, i * 2) !== undefined && pick<bigint>(d, i * 2 + 1) !== undefined,
       };
     });
     return out.sort((a, b) => (a.id < b.id ? 1 : -1));

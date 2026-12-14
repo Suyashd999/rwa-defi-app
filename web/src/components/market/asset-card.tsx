@@ -5,11 +5,13 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import type { AssetInfo } from "@/hooks/use-assets";
 import { formatBps, formatDate, formatDuration, formatToken, formatUsdc } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 import { CopyHash } from "./copy-hash";
+import type { MarketAsset } from "./onboarded";
 import { PricingExplainer } from "./pricing-explainer";
+import { ProvenanceBlock } from "./provenance-block";
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -23,18 +25,24 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 function maturityText(maturity: bigint, now: bigint): { date: string; remaining: string } {
   const date = formatDate(maturity);
   if (date === "Never") return { date: "No maturity", remaining: "open-ended commodity" };
+  // useNowSeconds returns 0n until the first block arrives (chain time, never the browser clock).
+  if (now === 0n) return { date: formatDate(maturity, { time: true }), remaining: "Loading chain time" };
   if (maturity <= now) return { date, remaining: `matured ${formatDuration(now - maturity)} ago` };
   return { date: formatDate(maturity, { time: true }), remaining: `${formatDuration(maturity - now)} remaining` };
 }
 
-export function AssetCard({ asset, now }: { asset: AssetInfo; now: bigint }) {
+export function AssetCard({ asset, now, highlighted }: { asset: MarketAsset; now: bigint; highlighted?: boolean }) {
   const { config } = asset;
   const isCashFlow = config.kind === 0;
   const m = maturityText(asset.maturity, now);
   const supplyPct = asset.maxSupply === 0n ? 0 : Number((asset.totalSupply * 10_000n) / asset.maxSupply) / 100;
 
   return (
-    <Card>
+    <Card
+      id={`asset-${asset.address.toLowerCase()}`}
+      data-testid={`asset-card-${asset.symbol}`}
+      className={cn(highlighted && "ring-2 ring-emerald-500/60")}
+    >
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2">
           <span className="text-lg">{asset.symbol}</span>
@@ -88,10 +96,14 @@ export function AssetCard({ asset, now }: { asset: AssetInfo; now: bigint }) {
           <Progress value={supplyPct} aria-label={`${asset.symbol} supply minted`} />
         </div>
 
-        <div className="space-y-1">
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">Legal document hash (IPFS pack)</p>
-          <CopyHash value={asset.documentHash} />
-        </div>
+        {asset.provenance ? (
+          <ProvenanceBlock provenance={asset.provenance} tokenStatus={asset.status} now={now} />
+        ) : (
+          <div className="space-y-1">
+            <p className="text-xs uppercase tracking-wide text-muted-foreground">Legal document hash (IPFS pack)</p>
+            <CopyHash value={asset.documentHash} />
+          </div>
+        )}
 
         <PricingExplainer asset={asset} now={now} />
       </CardContent>

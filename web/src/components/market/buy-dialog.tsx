@@ -9,19 +9,22 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
+import { GuardWarning } from "@/components/onboarding-shared";
 import { useApproveAndSend } from "@/hooks/use-tx";
-import type { AssetInfo } from "@/hooks/use-assets";
 import type { KycInfo } from "@/hooks/use-account-data";
 import { useDeployment } from "@/hooks/use-deployment";
+import { useApplication, useBaseGuardCtx } from "@/hooks/use-onboarding";
 import { formatToken, formatUsdc, shortAddr } from "@/lib/format";
+import { guards, type GuardResult } from "@/lib/onboarding-guards";
 import { premiumToFairBps } from "@/lib/risk";
 
 import { buyCost, signedBps } from "./math";
+import { isOnboarded, listingStateOf, tokenStateOf, type MarketAsset } from "./onboarded";
 import type { Listing } from "./use-listings";
 
 export type BuyDialogProps = {
   listing: Listing | null;
-  asset: AssetInfo | undefined;
+  asset: MarketAsset | undefined;
   onClose: () => void;
   isConnected: boolean;
   isOwn: boolean;
@@ -32,23 +35,52 @@ export type BuyDialogProps = {
 
 /** Partial-fill buy: validates KYC + balance, then approves USDC (if needed) and calls marketplace.buy. */
 export function BuyDialog(props: BuyDialogProps) {
-  const { listing, onClose } = props;
+  const { listing, onClose, asset } = props;
   return (
     <Dialog open={listing !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>{listing && <BuyForm key={listing.id.toString()} {...props} listing={listing} />}</DialogContent>
+      <DialogContent>
+        {listing &&
+          (isOnboarded(asset) && asset ? (
+            <OnboardedBuyForm key={listing.id.toString()} {...props} listing={listing} asset={asset} />
+          ) : (
+            <BuyForm key={listing.id.toString()} {...props} listing={listing} />
+          ))}
+      </DialogContent>
     </Dialog>
   );
 }
 
+/**
+ * Onboarded work-order tokens: `guards.buy` (spec 6.8) on top of the seed checks. The marketplace checks
+ * neither token status nor price and does not escrow, so the UI blocks stale / unfillable listings and warns
+ * on overdue, grace and above-fair-value prices. Seed assets keep the original form untouched.
+ */
+function OnboardedBuyForm(props: BuyDialogProps & { listing: Listing; asset: MarketAsset }) {
+  const { listing, asset } = props;
+  const base = useBaseGuardCtx();
+  const { application, isLoading } = useApplication(asset.provenance?.applicationId);
+  const guardFor = (amount: bigint | undefined): GuardResult => {
+    if (!application) return { ok: false, reason: isLoading ? "Loading application…" : "Application not found." };
+    return guards.buy(application, {
+      ...base,
+      token: tokenStateOf(asset),
+      listing: listingStateOf(listing),
+      amount,
+      usdcBalance: props.usdcBalance,
+    });
+  };
+  return <BuyForm {...props} guardFor={guardFor} />;
+}
+
 function BuyForm({
-  listing, asset, onClose, isConnected, isOwn, kyc, usdcBalance,
-}: BuyDialogProps & { listing: Listing }) {
+  listing, asset, onClose, isConnected, isOwn, kyc, usdcBalance, guardFor,
+}: BuyDialogProps & { listing: Listing; guardFor?: (amount: bigint | undefined) => GuardResult }) {
   const { deployment } = useDeployment();
   const { approveAndSend, isPending } = useApproveAndSend();
   const [text, setText] = useState("");
   const [amount, setAmount] = useState<bigint | undefined>();
 
-  const symbol = asset?.symbol ?? listing.assetKey;
+  const symbol = asset?.symbol || listing.assetKey || "token";
   const cost = amount !== undefined && amount > 0n ? buyCost(amount, listing.pricePerToken) : undefined;
   const premium = asset?.fairValue !== undefined ? premiumToFairBps(listing.pricePerToken, asset.fairValue) : undefined;
 
@@ -59,6 +91,10 @@ function BuyForm({
   else if (amount === undefined || amount === 0n) blocker = "Enter an amount.";
   else if (amount > listing.remaining) blocker = "Amount exceeds what is left in this listing.";
   else if (cost !== undefined && cost > usdcBalance) blocker = `Insufficient USDC (balance ${formatUsdc(usdcBalance)}).`;
+  // Onboarded assets: the shared guard decides (same order as the contract-facing checks), plus warnings.
+  const guard = guardFor && isConnected && !isOwn ? guardFor(amount) : undefined;
+  if (guard && !guard.ok) blocker = guard.reason;
+  const warning = guard?.ok ? guard.warning : undefined;
 
   async function submit() {
     if (amount === undefined || cost === undefined || blocker) return;
@@ -136,6 +172,8 @@ function BuyForm({
           )}
         </p>
       )}
+
+      <GuardWarning warning={warning} />
 
       <DialogFooter>
         <Button variant="outline" onClick={onClose} disabled={isPending}>

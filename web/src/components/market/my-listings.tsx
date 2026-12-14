@@ -7,22 +7,21 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
-import type { AssetInfo } from "@/hooks/use-assets";
 import { useDeployment } from "@/hooks/use-deployment";
 import { useTx } from "@/hooks/use-tx";
-import type { AssetKey } from "@/lib/assets";
-import { formatToken, formatUsdc } from "@/lib/format";
+import { formatToken, formatUsdc, shortAddr } from "@/lib/format";
 
+import { isOnboarded, listingAvailability, type MarketAsset } from "./onboarded";
 import type { Listing } from "./use-listings";
 
 /** The connected wallet's own live listings, with Cancel and a visibility reason. */
 export function MyListings({
   listings,
-  byKey,
+  assetOf,
   address,
 }: {
   listings: Listing[];
-  byKey: Partial<Record<AssetKey, AssetInfo>>;
+  assetOf: (l: Listing) => MarketAsset | undefined;
   address: string | undefined;
 }) {
   const { deployment } = useDeployment();
@@ -61,18 +60,28 @@ export function MyListings({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {mine.map((l) => (
+              {mine.map((l) => {
+                const asset = assetOf(l);
+                const stale = isOnboarded(asset) ? listingAvailability(l, asset, l.fundingKnown) : undefined;
+                return (
                 <TableRow key={l.id.toString()}>
                   <TableCell className="text-muted-foreground">{l.id.toString()}</TableCell>
-                  <TableCell className="font-medium">{byKey[l.assetKey]?.symbol || l.assetKey}</TableCell>
+                  <TableCell className="font-medium">{asset?.symbol || l.assetKey || shortAddr(l.asset)}</TableCell>
                   <TableCell className="text-right tabular-nums">{formatToken(l.remaining, 2)}</TableCell>
                   <TableCell className="text-right tabular-nums">{formatUsdc(l.pricePerToken, 4)}</TableCell>
                   <TableCell>
-                    {l.funded ? (
+                    {stale?.kind === "stale" ? (
+                      <Badge className="bg-red-500/15 text-red-400" title={stale.reason}>
+                        Stale: cancel this listing
+                      </Badge>
+                    ) : l.funded ? (
                       <Badge className="bg-emerald-500/15 text-emerald-400">Live</Badge>
                     ) : (
-                      <Badge className="bg-amber-500/15 text-amber-400" title="Hidden from the order book">
-                        Hidden: {l.sellerBalance < l.remaining ? "balance too low" : "allowance too low"}
+                      <Badge
+                        className="bg-amber-500/15 text-amber-400"
+                        title={stale ? "Greyed out in the order book: buyers cannot fill it" : "Hidden from the order book"}
+                      >
+                        {stale ? "Unfillable" : "Hidden"}: {l.sellerBalance < l.remaining ? "balance too low" : "allowance too low"}
                       </Badge>
                     )}
                   </TableCell>
@@ -82,7 +91,8 @@ export function MyListings({
                     </Button>
                   </TableCell>
                 </TableRow>
-              ))}
+                );
+              })}
             </TableBody>
           </Table>
         )}

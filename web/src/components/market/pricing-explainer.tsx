@@ -6,7 +6,7 @@ import { formatBps, formatDuration, formatUsdc } from "@/lib/format";
 const YEAR_SECONDS = 365 * 86_400;
 
 /** "How we price this": the RiskEngine formula with the asset's live parameters plugged in. */
-export function PricingExplainer({ asset, now }: { asset: AssetInfo; now: bigint }) {
+export function PricingExplainer({ asset, now }: { asset: Omit<AssetInfo, "key">; now: bigint }) {
   const { config } = asset;
 
   if (config.kind === 1) {
@@ -20,6 +20,16 @@ export function PricingExplainer({ asset, now }: { asset: AssetInfo; now: bigint
           {formatDuration(config.maxPriceAge)} after each push; an older price is stale and the asset cannot be priced
           until a feeder updates it. Each push may move the price at most ±20% unless a risk admin overrides.
         </p>
+      </Box>
+    );
+  }
+
+  if (now === 0n) {
+    // Chain time not loaded yet (useNowSeconds never falls back to the browser clock).
+    return (
+      <Box>
+        <p className="font-mono text-xs">FairValue = Face × (1 − PD × LGD) / (1 + r × t/365)</p>
+        <p className="text-xs text-muted-foreground">Loading chain time</p>
       </Box>
     );
   }

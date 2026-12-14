@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import Link from "next/link";
 
 import { rWAMarketplaceAbi } from "@/abi";
@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { UseAccountData } from "@/hooks/use-account-data";
+import type { AnyAssetAccount } from "@/hooks/use-all-assets";
 import type { AssetInfo } from "@/hooks/use-assets";
 import { useDeployment } from "@/hooks/use-deployment";
 import { useApproveAndSend } from "@/hooks/use-tx";
@@ -18,9 +19,8 @@ import { formatToken, formatUsdc, toInputString } from "@/lib/format";
 import { premiumToFairBps } from "@/lib/risk";
 
 import { buyCost, signedBps } from "./math";
+import { assetLabel, listBlockForStatus, type MarketAsset } from "./onboarded";
 import type { Listing } from "./use-listings";
-
-const ITEMS = Object.fromEntries(ASSET_KEYS.map((k) => [k, ASSET_LABELS[k]])) as Record<AssetKey, string>;
 
 /**
  * Create a listing. The marketplace pulls tokens straight from the seller at fill time, so we approve it for
@@ -31,21 +31,46 @@ export function CreateListingForm({
   byKey,
   account,
   listings,
+  onboardedAssets = [],
+  onboardedAccounts = {},
+  preselect,
 }: {
   byKey: Partial<Record<AssetKey, AssetInfo>>;
   account: UseAccountData;
   listings: Listing[];
+  /** onboarded work-order tokens (useAllAssets, source "onboarding"); offered when the wallet holds them */
+  onboardedAssets?: MarketAsset[];
+  /** connected wallet's balances on every asset (useAccountAssets().byAddress, lowercase keys) */
+  onboardedAccounts?: Record<string, AnyAssetAccount>;
+  /** lowercase asset address to preselect (from `?asset=`) */
+  preselect?: string;
 }) {
   const { deployment } = useDeployment();
   const { approveAndSend, isPending } = useApproveAndSend();
+  const selectId = useId();
 
-  const [key, setKey] = useState<AssetKey>("INV_ACME");
+  // Seed assets are always offered (unchanged); onboarded tokens only when the wallet holds some.
+  const held = onboardedAssets.filter(
+    (a) => (onboardedAccounts[a.address.toLowerCase()]?.walletBalance ?? 0n) > 0n || a.address.toLowerCase() === preselect,
+  );
+  const items: Record<string, string> = {};
+  for (const k of ASSET_KEYS) items[k] = ASSET_LABELS[k];
+  for (const a of held) items[a.address.toLowerCase()] = assetLabel(a);
+
+  const [chosen, setChosen] = useState<string | null>(null);
+  // `?asset=` preselects an onboarded token the wallet holds; otherwise INV-ACME as before.
+  const key = chosen && items[chosen] ? chosen : preselect && items[preselect] ? preselect : "INV_ACME";
+  const seedKey = (ASSET_KEYS as readonly string[]).includes(key) ? (key as AssetKey) : null;
+  const onboardedAsset = seedKey ? undefined : held.find((a) => a.address.toLowerCase() === key);
+
   const [amountText, setAmountText] = useState("");
   const [amount, setAmount] = useState<bigint | undefined>();
   const [priceEdit, setPriceEdit] = useState<{ text: string; parsed: bigint | undefined } | null>(null);
 
-  const asset = byKey[key];
-  const balance = account.byKey[key]?.walletBalance ?? 0n;
+  const asset: MarketAsset | undefined = seedKey ? byKey[seedKey] : onboardedAsset;
+  const balance = seedKey
+    ? (account.byKey[seedKey]?.walletBalance ?? 0n)
+    : (onboardedAccounts[key]?.walletBalance ?? 0n);
   const fair = asset?.fairValue;
   // Price defaults to the live fair value until the user edits it.
   const priceText = priceEdit ? priceEdit.text : fair !== undefined ? toInputString(fair, 6) : "";
@@ -55,11 +80,14 @@ export function CreateListingForm({
 
   const me = account.address?.toLowerCase();
   const alreadyListed = listings
-    .filter((l) => l.assetKey === key && l.seller.toLowerCase() === me)
+    .filter((l) => (seedKey ? l.assetKey === seedKey : l.asset.toLowerCase() === key) && l.seller.toLowerCase() === me)
     .reduce((s, l) => s + l.remaining, 0n);
 
+  const statusBlock = listBlockForStatus(asset);
   let blocker: string | undefined;
-  if (!account.kyc?.isVerified) blocker = "Identity verification required to list (see Onboarding).";
+  if (!asset) blocker = "Loading asset…";
+  else if (statusBlock) blocker = statusBlock;
+  else if (!account.kyc?.isVerified) blocker = "Identity verification required to list (see Onboarding).";
   else if (amount === undefined || amount === 0n) blocker = "Enter an amount to sell.";
   else if (amount > balance) blocker = "Amount exceeds your wallet balance.";
   else if (price === undefined || price === 0n) blocker = "Enter a price per token.";
@@ -99,26 +127,26 @@ export function CreateListingForm({
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-1.5">
-          <Label>Asset</Label>
+          <Label htmlFor={selectId}>Asset</Label>
           <Select
             value={key}
-            items={ITEMS}
+            items={items}
             onValueChange={(v) => {
-              if (v && (ASSET_KEYS as readonly string[]).includes(v)) {
-                setKey(v as AssetKey);
+              if (v && v in items) {
+                setChosen(v);
                 setPriceEdit(null);
                 setAmountText("");
                 setAmount(undefined);
               }
             }}
           >
-            <SelectTrigger className="w-full" disabled={isPending}>
+            <SelectTrigger id={selectId} className="w-full" disabled={isPending} aria-label="Asset to list">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {ASSET_KEYS.map((k) => (
+              {Object.entries(items).map(([k, label]) => (
                 <SelectItem key={k} value={k}>
-                  {ASSET_LABELS[k]}
+                  {label}
                 </SelectItem>
               ))}
             </SelectContent>
