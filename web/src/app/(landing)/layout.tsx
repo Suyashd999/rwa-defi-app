@@ -10,6 +10,7 @@ import { KitRuntime } from "@/components/landing/kit-runtime";
 // data-ground, data-motion) and in <head> (page-type, site-kind). The app layout never carries them.
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3200"),
   title: "RWA Vault: RWA lending for verified investors",
   description:
     "Buy tokenized invoices and gold, lock them as collateral and borrow USDC. Each price comes from a formula you can read on-chain, and every holder is KYC-checked.",

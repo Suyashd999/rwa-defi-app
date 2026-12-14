@@ -9,10 +9,11 @@ import { formatBps, formatDate, formatDuration, formatToken, formatUsdc } from "
 
 import { CopyHash } from "./copy-hash";
 
-function maturityText(maturity: bigint, now: bigint): { date: string; remaining: string } {
+/** `now` is chain time (latest block), not the browser clock. A non-Active asset (Grace, Defaulted, Settled) is never "remaining". */
+function maturityText(maturity: bigint, now: bigint, status: number): { date: string; remaining: string } {
   const date = formatDate(maturity);
   if (date === "Never") return { date: "No maturity", remaining: "open-ended commodity" };
-  if (maturity <= now) return { date, remaining: `matured ${formatDuration(now - maturity)} ago` };
+  if (status !== 0 || maturity <= now) return { date, remaining: "Matured" };
   return { date: formatDate(maturity, { time: true }), remaining: `${formatDuration(maturity - now)} remaining` };
 }
 
@@ -20,7 +21,7 @@ function maturityText(maturity: bigint, now: bigint): { date: string; remaining:
 export function AssetCard({ asset, now }: { asset: AssetInfo; now: bigint }) {
   const { config } = asset;
   const isCashFlow = config.kind === 0;
-  const m = maturityText(asset.maturity, now);
+  const m = maturityText(asset.maturity, now, asset.status);
   const supplyPct = asset.maxSupply === 0n ? 0 : Number((asset.totalSupply * 10_000n) / asset.maxSupply) / 100;
 
   return (

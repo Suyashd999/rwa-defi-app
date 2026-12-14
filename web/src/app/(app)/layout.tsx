@@ -11,6 +11,7 @@ import { SiteHeader } from "@/components/site-header";
 // GeistSans.variable / GeistMono.variable define --font-geist-sans / --font-geist-mono, which globals.css maps to the type tokens.
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3200"),
   title: "RWA Vault",
   description:
     "Buy tokenized invoices and gold, lock them as collateral and borrow USDC. Every price comes from a formula you can read on-chain.",

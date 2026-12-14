@@ -1,5 +1,6 @@
 "use client";
 
+import { useChainNow } from "@/components/admin/use-admin-chain";
 import { PageHeader, PageShell } from "@/components/app/page-header";
 import { Notice } from "@/components/app/notice";
 import { UnsupportedNetwork } from "@/components/unsupported-network";
@@ -15,14 +16,14 @@ import { MyListings } from "./my-listings";
 import { OrderBook } from "./order-book";
 import { PricingPanel } from "./pricing-explainer";
 import { useListings } from "./use-listings";
-import { useNowSeconds } from "./use-now";
 
 export function MarketView() {
   const { isSupported } = useDeployment();
   const { assets, byKey, isLoading: assetsLoading, error: assetsError } = useAssets();
   const listings = useListings();
   const account = useAccountData();
-  const now = useNowSeconds();
+  // Chain time (anvil can be warped), not the browser clock: maturity and spot-price age are judged against it.
+  const now = useChainNow();
 
   return (
     <PageShell>

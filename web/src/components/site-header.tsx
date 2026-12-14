@@ -32,9 +32,9 @@ export function SiteHeader() {
           {/* .app-wallet lifts RainbowKit's chain / account / connect buttons to the 44px tap target */}
           <div className="app-wallet">
             <ConnectButton
-              chainStatus="icon"
+              chainStatus="name"
               showBalance={false}
-              accountStatus={{ smallScreen: "avatar", largeScreen: "address" }}
+              accountStatus="address"
             />
           </div>
           <MobileNavSheet />

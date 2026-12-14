@@ -232,6 +232,10 @@ footer.closing.footer--dark > .wrap { row-gap: var(--s-7); }
 
 /* the statement: the plain text sits one step below its heading on a phone */
 @media (max-width: 639px) { #risk > .wrap.grid { row-gap: var(--s-5); } }
+/* the statement is a few lines of type: centre them in their screen (no empty ground under the text), and on a
+   phone let the section hug its content instead of holding a full screen (the id outweighs the kit's min-height) */
+#risk > .wrap.grid { align-content: center; }
+@media (max-width: 639px) { #risk { min-height: 0; } }
 
 /* ---------------------------------------------------------------- demo rows */
 .demo__end { font-weight: 500; max-width: 46ch; }
