@@ -4,6 +4,7 @@ import { ConnectButton } from "@rainbow-me/rainbowkit";
 
 import { KycBadge } from "@/components/kyc-badge";
 import { Nav } from "@/components/nav";
+import { NotificationsBell } from "@/components/onboarding-shared/notifications-bell";
 
 export function SiteHeader() {
   return (
@@ -15,6 +16,7 @@ export function SiteHeader() {
         </Link>
         <Nav />
         <div className="ml-auto flex items-center gap-3">
+          <NotificationsBell />
           <KycBadge />
           <ConnectButton chainStatus="icon" showBalance={false} accountStatus="address" />
         </div>
