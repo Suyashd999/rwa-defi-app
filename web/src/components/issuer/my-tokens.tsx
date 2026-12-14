@@ -1,0 +1,448 @@
+"use client";
+
+import { useId, useState } from "react";
+import Link from "next/link";
+import { CircleAlert } from "lucide-react";
+import { erc20Abi, type Address } from "viem";
+import { useReadContract } from "wagmi";
+
+import { rWAMarketplaceAbi } from "@/abi";
+import { AddressLabel, AppStageBadge, GuardedButton } from "@/components/onboarding-shared";
+import { TokenAmountInput } from "@/components/token-amount-input";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useDeployment } from "@/hooks/use-deployment";
+import { useCancelListing, type SellerListing } from "@/hooks/use-market-actions";
+import { useOnboardingActions } from "@/hooks/use-onboarding-actions";
+import { useTx } from "@/hooks/use-tx";
+import { STATUS_LABELS } from "@/lib/assets";
+import { explorerTxUrl } from "@/lib/explorer";
+import { formatDate, formatToken, formatUsdc, shortHash } from "@/lib/format";
+import { displayStage, tokenSymbolOf, type Application } from "@/lib/onboarding";
+import { guards, type GuardCtx, type GuardResult } from "@/lib/onboarding-guards";
+
+import { discountText } from "./logic";
+
+const WAD = 10n ** 18n;
+const FACE = 1_000_000n; // 1 USDC (6dp) face per token
+const TOKENS_PER_USDC_UNIT = 10n ** 12n;
+
+/** Section D: one row per tokenized application of the issuer (spec 6.3 D). */
+export function MyTokens({
+  apps, ctxById, listings, listingsLoading,
+}: {
+  apps: Application[];
+  ctxById: Map<bigint, GuardCtx>;
+  listings: SellerListing[];
+  listingsLoading: boolean;
+}) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>My tokens</CardTitle>
+        <CardDescription>
+          Each tokenized work order mints 1 token per USDC of face value to your wallet. Sell some at a discount on the
+          marketplace for early cash; holders are paid at par when the debtor pays.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        {apps.length === 0 ? (
+          <p className="py-4 text-center text-sm text-muted-foreground">
+            No tokenized work orders yet. Tokenize an approved application to mint its tokens.
+          </p>
+        ) : (
+          apps.map((app) => {
+            const ctx = ctxById.get(app.id);
+            const mine = listings.filter((l) => app.token && l.asset.toLowerCase() === app.token.toLowerCase());
+            return ctx ? (
+              <TokenRow key={app.id.toString()} app={app} ctx={ctx} listings={mine} listingsLoading={listingsLoading} />
+            ) : null;
+          })
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function TokenRow({
+  app, ctx, listings, listingsLoading,
+}: { app: Application; ctx: GuardCtx; listings: SellerListing[]; listingsLoading: boolean }) {
+  const symbol = tokenSymbolOf(app.id);
+  const token = app.token as Address;
+  const t = ctx.token;
+  const supply = app.faceAmount * TOKENS_PER_USDC_UNIT;
+  const stage = ctx.now !== undefined ? displayStage(app, t?.status, ctx.now) : undefined;
+  const live = listings.filter((l) => l.remaining > 0n);
+  const stale = !!t && (t.status === 2 || t.status === 3) && live.length > 0;
+
+  return (
+    <section className="space-y-4 rounded-lg border border-border/60 p-4" data-testid={`token-${symbol}`} aria-label={`${symbol} token`}>
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="font-mono text-base font-semibold">{symbol}</h3>
+        <AddressLabel address={token} showPersona={false} />
+        {stage && <AppStageBadge stage={stage} />}
+        <span className="text-xs text-muted-foreground">
+          Work order {app.workOrderRef} · <Link href={`/journey/${app.id}`} className="text-emerald-400 hover:underline">View journey</Link>
+          {" · "}
+          <Link href={`/market?asset=${token}`} className="text-emerald-400 hover:underline">Market</Link>
+        </span>
+      </div>
+
+      <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3 lg:grid-cols-6">
+        <Stat label="Supply" value={formatToken(supply)} />
+        <Stat label="My balance" value={ctx.balance !== undefined ? formatToken(ctx.balance) : "…"} testId="token-balance" />
+        <Stat label="Fair value" value={t?.fairValue !== undefined ? formatUsdc(t.fairValue, 4) : "…"} />
+        <Stat label="Token status" value={t ? (STATUS_LABELS[t.status] ?? "Active") : "…"} />
+        <Stat label="Due (chain time)" value={formatDate(app.dueDate, { time: true })} />
+        <Stat
+          label="Settlement"
+          value={
+            app.state === "Repaid"
+              ? `Paid ${formatDate(app.repaidAt, { time: true })}`
+              : app.state === "WrittenOff"
+                ? "Written off"
+                : t?.status === 3
+                  ? "Settled, needs reconcile"
+                  : t?.status === 2
+                    ? "Defaulted"
+                    : "Awaiting debtor payment"
+          }
+        />
+      </dl>
+
+      {stale && (
+        <div role="alert" className="space-y-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+          {live.map((l) => (
+            <div key={l.id.toString()} className="flex flex-wrap items-center justify-between gap-2">
+              <p className="flex items-center gap-2">
+                <CircleAlert className="size-4 shrink-0" aria-hidden />
+                You still have a live listing at {formatUsdc(l.pricePerToken, 4)}; cancel it
+              </p>
+              <CancelListingButton id={l.id} />
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <ListPanel app={app} ctx={ctx} listings={listings} />
+        <div className="space-y-3">
+          <RedeemPanel app={app} ctx={ctx} live={live} />
+        </div>
+      </div>
+
+      <ListingsTable listings={listings} isLoading={listingsLoading} />
+    </section>
+  );
+}
+
+function Stat({ label, value, testId }: { label: string; value: string; testId?: string }) {
+  return (
+    <div>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="tabular-nums" data-testid={testId}>{value}</dd>
+    </div>
+  );
+}
+
+/** Approve then list, as two explicit steps (spec 6.3 D, labels "Approve WO-<id> (1/2)" and "List on marketplace (2/2)"). */
+function ListPanel({ app, ctx, listings }: { app: Application; ctx: GuardCtx; listings: SellerListing[] }) {
+  const { deployment } = useDeployment();
+  const { send, isPending } = useTx();
+  const symbol = tokenSymbolOf(app.id);
+  const token = app.token as Address;
+  const [amountText, setAmountText] = useState("");
+  const [amount, setAmount] = useState<bigint | undefined>();
+  const [priceText, setPriceText] = useState("");
+  const [price, setPrice] = useState<bigint | undefined>();
+
+  const allowanceQ = useReadContract({
+    address: token,
+    abi: erc20Abi,
+    functionName: "allowance",
+    args: ctx.account ? [ctx.account, deployment.RWAMarketplace] : undefined,
+    chainId: deployment.chainId,
+    query: { enabled: !!ctx.account && !!app.token },
+  });
+  const allowance = allowanceQ.data;
+
+  // The marketplace pulls tokens at fill time, so the approval must also cover what is already listed on this token.
+  const alreadyListed = listings.reduce((s, l) => s + l.remaining, 0n);
+  const required = amount !== undefined ? amount + alreadyListed : undefined;
+
+  const listGuard = guards.list(app, { ...ctx, amount: amount ?? 0n });
+  const base: GuardResult = !listGuard.ok
+    ? listGuard
+    : price === undefined || price === 0n
+      ? { ok: false, reason: "Enter a price" }
+      : allowanceQ.error
+        ? { ok: false, reason: `Could not read the current approval: ${allowanceQ.error.message}` }
+        : allowance === undefined || required === undefined
+          ? { ok: false, reason: "Loading…" }
+          : { ok: true };
+  const approved = allowance !== undefined && required !== undefined && allowance >= required;
+  const step1: GuardResult = !base.ok ? base : approved ? { ok: false, reason: `Already approved: continue with step 2.` } : { ok: true };
+  const step2: GuardResult = !base.ok ? base : !approved ? { ok: false, reason: `Approve ${symbol} first (step 1).` } : { ok: true };
+
+  async function approve() {
+    if (!step1.ok || required === undefined) return;
+    await send({
+      label: `Approve ${symbol} (1/2)`,
+      address: token,
+      abi: erc20Abi,
+      functionName: "approve",
+      args: [deployment.RWAMarketplace, required],
+    });
+    void allowanceQ.refetch();
+  }
+
+  async function list() {
+    if (!step2.ok || amount === undefined || price === undefined) return;
+    const res = await send({
+      label: "List on marketplace (2/2)",
+      address: deployment.RWAMarketplace,
+      abi: rWAMarketplaceAbi,
+      functionName: "list",
+      args: [token, amount, price],
+    });
+    if (res) {
+      setAmountText("");
+      setAmount(undefined);
+      setPriceText("");
+      setPrice(undefined);
+    }
+    void allowanceQ.refetch();
+  }
+
+  const proceeds = amount !== undefined && price !== undefined && amount > 0n ? (amount * price) / WAD : undefined;
+
+  return (
+    <div className="space-y-3" data-testid={`list-${symbol}`}>
+      <h4 className="text-sm font-medium">List on marketplace</h4>
+      <TokenAmountInput
+        label={`Amount (${symbol})`}
+        value={amountText}
+        decimals={18}
+        max={ctx.balance}
+        maxLabel="balance"
+        symbol={symbol}
+        disabled={isPending}
+        onChange={(txt, p) => {
+          setAmountText(txt);
+          setAmount(p);
+        }}
+      />
+      <TokenAmountInput
+        label="Price per token"
+        value={priceText}
+        decimals={6}
+        symbol="USDC"
+        placeholder={ctx.token?.fairValue !== undefined ? formatUsdc(ctx.token.fairValue, 4).replace("$", "") : "0.96"}
+        disabled={isPending}
+        onChange={(txt, p) => {
+          setPriceText(txt);
+          setPrice(p);
+        }}
+      />
+      <p className="text-xs text-muted-foreground" aria-live="polite">
+        {price !== undefined && price > 0n ? (
+          <>
+            {discountText(price, ctx.token?.fairValue, "fair value")} · {discountText(price, FACE, "face")}
+            {proceeds !== undefined && <> · full-fill proceeds {formatUsdc(proceeds)}</>}
+          </>
+        ) : (
+          <>Fair value {ctx.token?.fairValue !== undefined ? formatUsdc(ctx.token.fairValue, 4) : "…"} · face $1.0000</>
+        )}
+        {alreadyListed > 0n && <> · {formatToken(alreadyListed)} already listed (included in the approval)</>}
+      </p>
+      <ol className="grid gap-3 sm:grid-cols-2">
+        <li className="space-y-1">
+          <p className="text-xs text-muted-foreground">
+            Step 1: allow the marketplace to transfer {symbol}
+            {allowance !== undefined && <> (current approval {formatToken(allowance)})</>}
+          </p>
+          <GuardedButton guard={step1} isPending={isPending} variant={approved ? "outline" : "default"} onClick={() => void approve()}>
+            Approve {symbol}
+          </GuardedButton>
+        </li>
+        <li className="space-y-1">
+          <p className="text-xs text-muted-foreground">Step 2: create the listing (tokens stay in your wallet until filled)</p>
+          <GuardedButton guard={step2} isPending={isPending} onClick={() => void list()}>
+            List on marketplace
+          </GuardedButton>
+        </li>
+      </ol>
+    </div>
+  );
+}
+
+function CancelListingButton({ id, remaining }: { id: bigint; remaining?: bigint }) {
+  const { cancelListing, isPending } = useCancelListing();
+  const guard: GuardResult = remaining !== undefined && remaining === 0n ? { ok: false, reason: "Fully filled" } : { ok: true };
+  return (
+    <GuardedButton guard={guard} isPending={isPending} size="sm" variant="outline" onClick={() => void cancelListing(id)}>
+      Cancel listing
+    </GuardedButton>
+  );
+}
+
+/** Redeem at par after settlement; warns about live listings that would become unfillable (spec 6.3 D). */
+function RedeemPanel({ app, ctx, live }: { app: Application; ctx: GuardCtx; live: SellerListing[] }) {
+  const actions = useOnboardingActions();
+  const symbol = tokenSymbolOf(app.id);
+  const ackId = useId();
+  const [open, setOpen] = useState(false);
+  const [amountText, setAmountText] = useState("");
+  const [amount, setAmount] = useState<bigint | undefined>();
+  const [ack, setAck] = useState(false);
+
+  const openGuard = guards.redeem(app, ctx);
+  const confirmGuard = guards.redeem(app, { ...ctx, amount: amount ?? 0n });
+  const blockedByListings = live.length > 0 && !ack;
+  const final: GuardResult = !confirmGuard.ok
+    ? confirmGuard
+    : blockedByListings
+      ? { ok: false, reason: "Cancel your live listings first, or tick the box below." }
+      : { ok: true };
+
+  async function redeem() {
+    if (!final.ok || amount === undefined) return;
+    const res = await actions.redeem(app.token as Address, symbol, amount);
+    if (res) {
+      setOpen(false);
+      setAmountText("");
+      setAmount(undefined);
+      setAck(false);
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      <h4 className="text-sm font-medium">Redeem at par</h4>
+      <p className="text-xs text-muted-foreground">
+        After the debtor pays, every {symbol} redeems for $1.00 from the settlement pool.
+      </p>
+      <GuardedButton guard={openGuard} isPending={actions.isPending} variant="outline" onClick={() => setOpen(true)}>
+        Redeem at par
+      </GuardedButton>
+      <Dialog open={open} onOpenChange={(o) => !actions.isPending && setOpen(o)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Redeem {symbol} at par</DialogTitle>
+            <DialogDescription>Burns your tokens and pays 1 USDC per token from the settlement pool.</DialogDescription>
+          </DialogHeader>
+          {live.length > 0 && (
+            <div className="space-y-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-200" role="alert">
+              <p>Redeeming leaves these listings unfillable; cancel them first</p>
+              {live.map((l) => (
+                <div key={l.id.toString()} className="flex items-center justify-between gap-2">
+                  <span className="tabular-nums">
+                    #{l.id.toString()}: {formatToken(l.remaining)} at {formatUsdc(l.pricePerToken, 4)}
+                  </span>
+                  <CancelListingButton id={l.id} remaining={l.remaining} />
+                </div>
+              ))}
+              <label htmlFor={ackId} className="flex items-center gap-2 text-xs">
+                <input id={ackId} type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} className="size-4 accent-amber-500" />
+                I understand these listings will fail
+              </label>
+            </div>
+          )}
+          <TokenAmountInput
+            label={`Amount (${symbol})`}
+            value={amountText}
+            decimals={18}
+            max={ctx.balance}
+            maxLabel="balance"
+            symbol={symbol}
+            disabled={actions.isPending}
+            onChange={(txt, p) => {
+              setAmountText(txt);
+              setAmount(p);
+            }}
+          />
+          {amount !== undefined && amount > 0n && (
+            <p className="text-xs text-muted-foreground">You receive {formatUsdc((amount * FACE) / WAD)}.</p>
+          )}
+          <DialogFooter className="items-start">
+            <Button variant="outline" onClick={() => setOpen(false)} disabled={actions.isPending}>
+              Back
+            </Button>
+            <GuardedButton guard={final} isPending={actions.isPending} onClick={() => void redeem()}>
+              {actions.isPending ? "Redeeming…" : `Redeem ${symbol}`}
+            </GuardedButton>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+/** Listings of this token by the issuer, with their fills (useSellerListings). */
+function ListingsTable({ listings, isLoading }: { listings: SellerListing[]; isLoading: boolean }) {
+  const { chainId } = useDeployment();
+  if (isLoading) return <p className="text-xs text-muted-foreground">Loading listings…</p>;
+  if (listings.length === 0) return <p className="text-xs text-muted-foreground">No listings yet.</p>;
+  return (
+    <div className="space-y-4">
+      {listings.map((l) => (
+        <div key={l.id.toString()} className="space-y-2" data-testid={`listing-${l.id}`}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm">
+              Listing #{l.id.toString()} · {formatUsdc(l.pricePerToken, 4)} per token ·{" "}
+              <span className="tabular-nums">{formatToken(l.remaining)} remaining</span>
+              {l.remaining === 0n && <span className="text-muted-foreground"> (fully filled)</span>}
+            </p>
+            {l.remaining > 0n && <CancelListingButton id={l.id} remaining={l.remaining} />}
+          </div>
+          {l.fills.length === 0 ? (
+            <p className="text-xs text-muted-foreground">No fills yet.</p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Buyer</TableHead>
+                  <TableHead className="text-right">Amount</TableHead>
+                  <TableHead className="text-right">USDC received</TableHead>
+                  <TableHead className="text-right">Fair value at fill</TableHead>
+                  <TableHead>Time (chain)</TableHead>
+                  <TableHead>Tx</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {l.fills.map((f, i) => {
+                  const url = explorerTxUrl(chainId, f.txHash);
+                  return (
+                    <TableRow key={`${f.txHash}-${i}`}>
+                      <TableCell><AddressLabel address={f.buyer} /></TableCell>
+                      <TableCell className="text-right tabular-nums">{formatToken(f.amount)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{formatUsdc(f.usdcPaid)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{formatUsdc(f.fairValueAtFill, 4)}</TableCell>
+                      <TableCell>{f.timestamp ? formatDate(f.timestamp, { time: true }) : "—"}</TableCell>
+                      <TableCell className="font-mono text-xs">
+                        {url ? (
+                          <a href={url} target="_blank" rel="noopener noreferrer" className="hover:underline">{shortHash(f.txHash)}</a>
+                        ) : (
+                          <span title={f.txHash}>{shortHash(f.txHash)}</span>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
