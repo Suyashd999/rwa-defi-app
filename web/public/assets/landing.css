@@ -1,0 +1,214 @@
+/*
+  RWA Vault landing: page CSS. The kit (system.css, ui/cards.css, motion, layout, diagrams) is linked before this file
+  and stays unmodified; this file only draws what sits inside a visual (the product window, the pricing card, the
+  KYC card, the gauge still) and the few arrangements the kit leaves to the page (compliance rows, demo rows).
+
+  Documented token exception: the landing document has no app tokens (--card, --success ...), so the white of a
+  product window is the literal #ffffff set once below as --lw, and the health-factor state colours repeat the app's
+  (globals.css) so the picture matches the product. Nothing else here is a new colour, radius or spacing value:
+  spacing is the kit's 4/8/12/16/24/32/48 scale, radii are --r-sm / --r-md / --r-lg.
+*/
+
+:root {
+  --lw: #ffffff;
+  --success: #15693c;
+  --success-soft: #e1f0e7;
+  --warning: #8a5300;
+  --warning-fill: #c98a1a;
+}
+
+/* ---------------------------------------------------------------- one white product window (hero, pricing, KYC, gauge) */
+.lw {
+  --ui-font: var(--font-text); --ui-mono: var(--font-mono);
+  --fx-bg: var(--lw); --fx-surface: var(--p-surface); --fx-ink: var(--p-ink); --fx-muted: var(--p-muted);
+  --fx-accent: var(--p-accent); --fx-accent-ink: var(--p-accent-ink);
+  --lw-line: color-mix(in oklab, var(--p-ink) 14%, transparent);
+  --lw-tick: color-mix(in oklab, var(--p-ink) 36%, transparent);
+  box-sizing: border-box; background: var(--lw); color: var(--p-ink);
+  border: 1px solid var(--lw-line); border-radius: var(--r-lg);
+  font: 400 13px/20px var(--font-text); font-variant-numeric: tabular-nums; letter-spacing: 0; text-align: left;
+}
+.lw *, .lw *::before, .lw *::after { box-sizing: border-box; }
+.lw :is(p, ul, ol, dl, dd, dt) { margin: 0; padding: 0; }
+.lw :is(ul, ol) { list-style: none; }
+.lw b { font-weight: 500; }
+.lw-badge {
+  display: inline-flex; align-items: center; height: 22px; padding: 0 var(--s-2); border-radius: var(--r-sm);
+  background: var(--success-soft); color: var(--success); font: 500 13px/1 var(--font-text); white-space: nowrap;
+}
+
+/* the health-factor track: 6px, ticks at HF 1.0 and 1.5 on a 0 to 2 scale, one fill in the state colour */
+.hw__track, .hg__track {
+  position: relative; display: block; height: 6px; border-radius: var(--r-sm); overflow: hidden;
+  background: color-mix(in oklab, var(--p-ink) 10%, transparent);
+}
+.hw__track::after, .hg__track::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(to right,
+    transparent calc(50% - .5px), var(--lw-tick) calc(50% - .5px) calc(50% + .5px),
+    transparent calc(50% + .5px) calc(75% - .5px), var(--lw-tick) calc(75% - .5px) calc(75% + .5px), transparent calc(75% + .5px));
+}
+.hw__track > i, .hg__track > i { position: absolute; inset: 0 auto 0 0; display: block; background: var(--warning-fill); border-radius: var(--r-sm); }
+
+/* ---------------------------------------------------------------- hero window */
+/* the frame's flat fallback ground (when WebGL is refused): the page surface; the painted ground draws over it */
+.hero--centred .hero__window { background: var(--p-surface); }
+.hw { display: block; height: 208px; overflow: hidden; }
+/* one pause disc for the frame (the painted ground and the window's loop share it, ui.js): kept clear of the
+   18% fade at its foot, and the window leaves 48px at each side from 640 so the disc never sits on it */
+.hero--centred .hero__window > button.loop-pause { bottom: calc(18% + var(--s-3)); }
+@media (min-width: 640px) { .hero--centred .hero__window > .ly-piece.hw { width: min(880px, calc(100% - 2 * var(--s-7))); } }
+.hw__shot { display: flex; flex-direction: column; height: 100%; }
+.hw__bar {
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--s-4);
+  height: 36px; padding: 0 var(--s-4); border-bottom: 1px solid var(--lw-line);
+}
+.hw__nav { display: flex; gap: var(--s-4); font-weight: 500; color: var(--p-muted); white-space: nowrap; }
+.hw__nav .is-current { position: relative; color: var(--p-ink); }
+.hw__nav .is-current::after { content: ""; position: absolute; left: 0; right: 0; bottom: -7px; height: 2px; background: var(--p-ink); }
+.hw__kyc { display: inline-flex; align-items: center; height: 22px; padding: 0 var(--s-2); border-radius: var(--r-sm); background: var(--success-soft); color: var(--success); font-weight: 500; white-space: nowrap; }
+.hw__body { position: relative; flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: 250px minmax(0, 1fr); }
+.hw__feed { padding: var(--s-4); border-right: 1px solid var(--lw-line); min-width: 0; }
+.hw__label { font-weight: 500; line-height: 16px; color: var(--p-muted); margin-bottom: var(--s-2); }
+.hw__feed li { padding: var(--s-2) 0; border-top: 1px solid var(--lw-line); font-size: 14px; line-height: 20px; }
+/* the position card: its facts left, the health factor as a block of its own right */
+.hw__pos {
+  display: grid; grid-template-columns: minmax(0, 1fr) 192px; grid-template-areas: "head gauge" "fv gauge" "kv gauge";
+  align-content: start; gap: var(--s-2) var(--s-5); padding: var(--s-4); min-width: 0;
+}
+.hw__head { grid-area: head; display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+.hw__title { font: 500 16px/24px var(--font-text); }
+.hw__fv { grid-area: fv; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); font-size: 14px; line-height: 24px; }
+.hw__chip { padding: 0 var(--s-2); border-radius: var(--r-sm); background: var(--p-surface); font: 400 13px/22px var(--font-mono); white-space: nowrap; }
+.hw__kv { grid-area: kv; display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-5); margin-top: var(--s-1); }
+.hw__kv dt { font-weight: 500; line-height: 16px; color: var(--p-muted); }
+.hw__kv dd { font: 500 16px/24px var(--font-text); white-space: nowrap; }
+.hw__gauge { grid-area: gauge; display: grid; align-content: start; gap: var(--s-1); padding-left: var(--s-5); border-left: 1px solid var(--lw-line); }
+.hw__glabel { font-weight: 500; line-height: 16px; color: var(--p-muted); }
+.hw__hf { display: inline-flex; align-items: baseline; gap: var(--s-2); }
+.hw__hf b { font: 500 28px/32px var(--font-text); }
+.hw__state { font-weight: 500; color: var(--warning); white-space: nowrap; }
+.hw__track { margin-top: var(--s-2); }
+.hw__flag { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* the debt, the readout and the gauge fill are each two stacked values; the finished picture is the repaid state
+   (.after). While layout.js has later steps off (the loop plays), the start state (.before) shows. Opacity only. */
+.hw__swap { position: relative; display: inline-grid; justify-items: start; }
+.hw__swap > span { grid-area: 1 / 1; }
+.hw .before, .hw .after { transition: opacity .35s var(--ease); }
+.hw .before { opacity: 0; }
+.hw:has([data-step].is-off) .after { opacity: 0; }
+.hw:has([data-step].is-off) .before { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .hw .before, .hw .after { transition: none; } }
+
+/* under 1280 the feed is narrower; under 1024 the window is as tall as its card (the frame is tall there) and the
+   health factor goes under the facts */
+@media (max-width: 1279px) { .hw__body { grid-template-columns: 200px minmax(0, 1fr); } .hw__pos { grid-template-columns: minmax(0, 1fr) 160px; } }
+@media (min-width: 1024px) and (max-width: 1279px) { .hw__chip { display: none; } .hw__kv { column-gap: var(--s-4); } }
+@media (max-width: 1023px) {
+  .hw { height: auto; }
+  .hw__shot { height: auto; }
+  .hw__body { flex: none; }
+  .hw__pos { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "fv" "kv" "gauge"; }
+  .hw__gauge { padding: var(--s-3) 0 0; border-left: 0; grid-template-columns: auto 1fr; align-items: center; column-gap: var(--s-3); padding-right: 44px; }
+  .hw__hf b { font: 500 20px/28px var(--font-text); }
+  .hw__track { grid-column: 1 / -1; margin-top: var(--s-1); }
+}
+/* a phone: the position card alone, the bar's right label and the feed hidden */
+@media (max-width: 639px) {
+  .hw__body { display: block; }
+  .hw__feed, .hw__kyc, .hw__chip { display: none; }
+  .hw__nav { gap: var(--s-3); }
+  .hw__pos { gap: var(--s-1); padding: var(--s-3) var(--s-4); }
+  .hw__kv { gap: var(--s-1) var(--s-5); }
+  .hw__gauge { padding-right: 0; }
+}
+
+/* ---------------------------------------------------------------- nav panel: the still health-factor gauge */
+.hg { display: grid; gap: var(--s-1); width: 224px; padding: var(--s-4); }
+.hg__label { font-weight: 500; line-height: 16px; color: var(--p-muted); }
+.hg__row { display: flex; align-items: baseline; gap: var(--s-2); }
+.hg__num { font: 500 28px/32px var(--font-text); }
+.hg__state { font-weight: 500; color: var(--warning); white-space: nowrap; }
+.hg__track { margin-top: var(--s-2); }
+.hg__track > i { width: 70%; }
+
+/* ---------------------------------------------------------------- pricing card */
+.pr-link { align-self: flex-start; }
+.pc { width: 100%; padding: var(--s-5); display: grid; gap: var(--s-4); }
+.pc__head { display: grid; gap: var(--s-2); }
+.pc__title { font: 500 16px/24px var(--font-text); }
+.pc__chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.pc__chips li { height: 24px; padding: 0 var(--s-2); border-radius: var(--r-sm); background: var(--p-surface); line-height: 24px; white-space: nowrap; }
+.pc__formula { display: grid; gap: var(--s-1); padding: var(--s-3) var(--s-4); border-radius: var(--r-md); background: var(--p-surface); }
+.pc__formula code { font: 400 13px/20px var(--font-mono); overflow-wrap: anywhere; }
+.pc__rows li { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-4); padding: var(--s-3) 0; border-bottom: 1px solid var(--lw-line); font-size: 14px; line-height: 20px; }
+.pc__rows li:first-child { padding-top: 0; }
+.pc__rows b { font: 500 16px/20px var(--font-mono); }
+.pc__foot { color: var(--p-muted); font-weight: 500; }
+
+/* ---------------------------------------------------------------- compliance */
+.cmp__panel { --p-h: 300px; }
+/* from 640 the two phone screens are one grid again: the groups dissolve so the head spans the row and the two cards sit 6 + 6 */
+@media (min-width: 640px) {
+  #compliance .group { display: contents; }
+  #compliance .section-head { grid-column: 1 / -1; }
+  #compliance .cmp { grid-column: span 6; }
+  #compliance .cmp { display: grid; grid-template-rows: auto 56px 1fr; align-content: start; }
+  #compliance .cmp > h3 { grid-row: 1; }
+  #compliance .cmp > p { grid-row: 2; }
+  #compliance .cmp > .panel { grid-row: 3; margin-top: var(--s-5); }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  #compliance .cmp { grid-column: 1 / -1; grid-template-rows: auto auto 1fr; }
+}
+.kc { width: 100%; max-width: 400px; margin-inline: auto; padding: var(--s-4) var(--s-5); display: grid; gap: var(--s-3); }
+.kc__head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+.kc__title { font: 500 16px/24px var(--font-text); }
+.kc__kv { display: grid; gap: var(--s-1); }
+.kc__kv > div { display: flex; justify-content: space-between; gap: var(--s-4); }
+.kc__kv dt { color: var(--p-muted); font-weight: 500; }
+.kc__kv dd { font-weight: 500; }
+.kc__actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.kc__btn {
+  display: inline-flex; align-items: center; height: 32px; padding: 0 var(--s-3); border-radius: var(--r-sm);
+  background: color-mix(in oklab, var(--p-ink) 8%, transparent); color: var(--p-ink); font-weight: 500; white-space: nowrap;
+}
+.kc__btn--primary { background: var(--p-ink); color: var(--p-bg); }
+@media (max-width: 639px) { .cmp__panel { --p-h: 260px; } }
+
+/* ---------------------------------------------------------------- lending (dark band): the lifecycle diagram fills what the head leaves */
+.lc { position: relative; }
+.lc > .dg { position: absolute; inset: 0; }
+@media (max-width: 1023px) { .lc { min-height: 460px; } }
+@media (max-width: 639px) { .lc { min-height: 520px; } }
+
+/* ---------------------------------------------------------------- demo rows */
+.demo__end { font-weight: 500; max-width: 46ch; }
+.dm { padding: var(--s-5) var(--s-6); gap: 0; }
+.dm__head { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--s-5); padding-bottom: var(--s-3); border-bottom: 1px solid var(--line); font-size: var(--t-label); font-weight: 500; color: var(--muted); }
+.dm__rows { counter-reset: step; margin: 0; padding: 0; list-style: none; }
+.dm__rows > li { counter-increment: step; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); padding-block: var(--s-3); align-items: start; }
+.dm__rows > li:first-child { padding-top: var(--s-3); }
+.dm__rows > li:last-child { border-bottom: 0; padding-bottom: 0; }
+.dm__rows .rows__name { font-weight: 400; display: grid; grid-template-columns: var(--s-5) minmax(0, 1fr); }
+.dm__rows .rows__name::before { content: counter(step); color: var(--muted); font-variant-numeric: tabular-nums; }
+.dm__rows .rows__value { grid-column: 2; text-align: left; white-space: normal; max-width: none; font-weight: 500; }
+@media (max-width: 639px) {
+  .dm { padding: var(--s-3) var(--s-4); }
+  .dm__head, .dm__rows > li { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .dm__rows > li, .dm__rows > li:first-child { padding-block: var(--s-2); }
+  .dm__rows > li:first-child { padding-top: 0; }
+  .dm__head { display: none; }
+  .dm__rows .rows__value { grid-column: 1; grid-row: 2; padding-left: var(--s-5); }
+}
+
+/* ---------------------------------------------------------------- close */
+.closing__cta .section-head p.t-small { font-size: var(--t-small); line-height: 1.5; color: var(--muted); }
+
+/* ---------------------------------------------------------------- reading contrast (7:1 for text people read) */
+.hero--centred .hero__lead { color: var(--ink); }
+.cmp > p { color: var(--ink); }
+/* the registry's meta line on the ink core tile: full strength on the dark tile */
+.dg-node--core-pill .dg-meta { color: color-mix(in oklab, var(--p-bg) 82%, transparent); }
+@media (max-width: 639px) { .footer__legal { flex-direction: column; align-items: flex-start; } }

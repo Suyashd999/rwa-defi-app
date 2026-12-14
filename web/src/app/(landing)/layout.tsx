@@ -6,7 +6,8 @@ import { KitRuntime } from "@/components/landing/kit-runtime";
 
 // Root layout #2: the landing is its own document (no providers, no wallet, no Tailwind) because the kit's global
 // CSS (.grid, .card, .btn, .nav, .wrap, .section, html/body resets) collides with Tailwind and shadcn.
-// Handed to LANDING at the Phase 0 commit: edit freely (kit links, head lines, metadata).
+// Owned by the LANDING agent. Attributes the skill requires sit on <html> (data-type, data-radius, data-buttons,
+// data-ground, data-motion) and in <head> (page-type, site-kind). The app layout never carries them.
 
 export const metadata: Metadata = {
   title: "RWA Vault: RWA lending for verified investors",
@@ -38,6 +39,7 @@ const KIT_CSS = [
   "/assets/icons/icon.css",
   "/assets/ui/base.css",
   "/assets/diagrams/diagram.css",
+  "/assets/landing.css", // this page's own CSS (what sits inside a visual); the kit files above stay unmodified
 ];
 
 // The printed :root block for teal-on-paper + geist, with the font tokens mapped onto the self-hosted Geist files.
