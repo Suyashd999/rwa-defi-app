@@ -6,3 +6,5 @@ export * from "./RWAFactory";
 export * from "./RWAAssetToken";
 export * from "./DefiLendingVault";
 export * from "./RWAMarketplace";
+export * from "./AssetOnboarding";
+export * from "./AssetOnboardingLens";

@@ -9,8 +9,11 @@ import {RWAFactory} from "../src/RWAFactory.sol";
 import {RWAAssetToken} from "../src/RWAAssetToken.sol";
 import {DefiLendingVault} from "../src/DefiLendingVault.sol";
 import {RWAMarketplace} from "../src/RWAMarketplace.sol";
+import {AssetOnboarding} from "../src/AssetOnboarding.sol";
+import {AssetOnboardingLens} from "../src/AssetOnboardingLens.sol";
 
-/// @notice Deploys and seeds the full RWA DeFi stack (SPEC "Deployment order" steps 1-10).
+/// @notice Deploys and seeds the full RWA DeFi stack (SPEC "Deployment order" steps 1-10), then appends
+/// asset onboarding (docs/ONBOARDING-SPEC.md 2.5, steps 11-12). Optional env: VALIDATOR_ADDRESS (non-31337).
 /// Usage:
 ///   PRIVATE_KEY=0x... [MATURITY_DELAY=600] forge script script/Deploy.s.sol:Deploy --rpc-url <rpc> --broadcast
 /// Writes ../deployments/<chainId>.json (relative to the contracts root).
@@ -24,6 +27,8 @@ contract Deploy is Script {
         RWAAssetToken gold;
         DefiLendingVault vault;
         RWAMarketplace market;
+        AssetOnboarding onboarding; // appended (docs/ONBOARDING-SPEC.md 2.5)
+        AssetOnboardingLens onboardingLens; // appended (spec 2.1: paged views)
     }
 
     function run() external returns (Deployed memory d) {
@@ -117,6 +122,30 @@ contract Deploy is Script {
         d.market.list(address(d.inv), 10_000e18, 0.98e6);
         d.market.list(address(d.gold), 500e18, 65e6);
 
+        // 11. Asset onboarding (appended after every existing step; existing addresses unchanged).
+        //     AssetOnboardingLens holds the paged views (spec 2.1, EIP-170 size limit).
+        d.onboarding = new AssetOnboarding(
+            admin, admin, address(d.usdc), address(d.registry), address(d.risk), address(d.factory)
+        );
+        d.onboardingLens = new AssetOnboardingLens(address(d.onboarding));
+        d.factory.grantRole(d.factory.DEFAULT_ADMIN_ROLE(), address(d.onboarding)); // createAsset gate
+        d.risk.grantRole(d.risk.RISK_ADMIN(), address(d.onboarding)); // list new tokens
+
+        // 12. Local demo personas (anvil default accounts 3, 4, 5; public test addresses).
+        //     Nothing is pre-KYC'd, pre-approved or pre-submitted: the human walks the full journey.
+        if (block.chainid == 31337) {
+            address issuerCo = 0x90F79bf6EB2c4f870365E785982E1f101E93b906; // account 3: Harbor Metalworks Ltd
+            address debtorCo = 0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65; // account 4: Summit Construction Co
+            address validator = 0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc; // account 5: Platform validation desk (admin team)
+            d.onboarding.grantRole(d.onboarding.VALIDATOR_ROLE(), validator);
+            d.usdc.mint(issuerCo, 10_000e6);
+            d.usdc.mint(debtorCo, 100_000e6);
+            d.usdc.mint(validator, 1_000e6);
+        } else {
+            address v = vm.envOr("VALIDATOR_ADDRESS", address(0));
+            if (v != address(0)) d.onboarding.grantRole(d.onboarding.VALIDATOR_ROLE(), v);
+        }
+
         vm.stopBroadcast();
 
         // 10. Persist addresses for the web app
@@ -134,7 +163,9 @@ contract Deploy is Script {
         vm.serializeAddress(k, "INV_ACME", address(d.inv));
         vm.serializeAddress(k, "GOLD_1G", address(d.gold));
         vm.serializeAddress(k, "DefiLendingVault", address(d.vault));
-        string memory json = vm.serializeAddress(k, "RWAMarketplace", address(d.market));
+        vm.serializeAddress(k, "RWAMarketplace", address(d.market));
+        vm.serializeAddress(k, "AssetOnboarding", address(d.onboarding));
+        string memory json = vm.serializeAddress(k, "AssetOnboardingLens", address(d.onboardingLens));
         vm.writeJson(json, string.concat("../deployments/", vm.toString(block.chainid), ".json"));
     }
 }

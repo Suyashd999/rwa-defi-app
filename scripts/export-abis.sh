@@ -5,7 +5,7 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 need node
 
-NAMES="MockUSDC ComplianceRegistry RiskEngine RWAFactory RWAAssetToken DefiLendingVault RWAMarketplace"
+NAMES="MockUSDC ComplianceRegistry RiskEngine RWAFactory RWAAssetToken DefiLendingVault RWAMarketplace AssetOnboarding AssetOnboardingLens"
 OUT="$ROOT/contracts/out"
 ABI_DIR="$ROOT/web/src/abi"
 DEP_DIR="$ROOT/web/src/config/deployments"

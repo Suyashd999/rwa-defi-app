@@ -13,6 +13,10 @@ export type Deployment = {
   GOLD_1G: `0x${string}`;
   DefiLendingVault: `0x${string}`;
   RWAMarketplace: `0x${string}`;
+  /** Asset onboarding (optional: absent on networks where it is not deployed). */
+  AssetOnboarding?: `0x${string}`;
+  /** Paged read views over AssetOnboarding (getApplications / getIssuers); deployed with it. */
+  AssetOnboardingLens?: `0x${string}`;
 };
 
 const ADDRESS_KEYS = [
@@ -26,6 +30,9 @@ const ADDRESS_KEYS = [
   "RWAMarketplace",
 ] as const satisfies readonly (keyof Deployment)[];
 
+/** Optional keys: validated when present; an invalid value is treated as absent. */
+const OPTIONAL_ADDRESS_KEYS = ["AssetOnboarding", "AssetOnboardingLens"] as const satisfies readonly (keyof Deployment)[];
+
 const ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
 
 /** Runtime-validate untrusted JSON; returns undefined for placeholders / partial files. */
@@ -37,7 +44,12 @@ function parseDeployment(raw: unknown): Deployment | undefined {
     const v = r[key];
     if (typeof v !== "string" || !ADDRESS_RE.test(v)) return undefined;
   }
-  return r as unknown as Deployment;
+  const out = { ...r } as Record<string, unknown>;
+  for (const key of OPTIONAL_ADDRESS_KEYS) {
+    const v = out[key];
+    if (v !== undefined && (typeof v !== "string" || !ADDRESS_RE.test(v))) delete out[key];
+  }
+  return out as unknown as Deployment;
 }
 
 // Static map (build-safe). Each JSON is `{}` until the deploy output is copied in.
