@@ -96,9 +96,9 @@ function RiskPreviewPanel({
   const rows: [string, string, string?][] = [
     ["Fair value per token", perToken(p.fairValuePerToken), "preview-fair-value"],
     ["Discount to face ($1.00)", formatBps(p.discountToFaceBps)],
-    ["Value of the whole order", `$${formatUsdc(p.orderValue)}`],
+    ["Value of the whole order", formatUsdc(p.orderValue)],
     ["Expected at maturity, no time discount", perToken(p.expectedAtMaturity)],
-    ["Max borrow per 1,000 tokens", `$${formatUsdc(p.maxBorrowPer1000)}`],
+    ["Max borrow per 1,000 tokens", formatUsdc(p.maxBorrowPer1000)],
   ];
   return (
     <PreviewShell>

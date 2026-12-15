@@ -76,7 +76,7 @@ export function ApproveDialog({
           <DialogHeader>
             <DialogTitle>Approve application #{String(app.id)}</DialogTitle>
             <DialogDescription>
-              {app.workOrderRef}: ${formatUsdc(app.faceAmount)} owed by {app.debtorName}, due {formatDate(app.dueDate, { time: true })} (chain time),
+              {app.workOrderRef}: {formatUsdc(app.faceAmount)} owed by {app.debtorName}, due {formatDate(app.dueDate, { time: true })} (chain time),
               revision {app.revision}.
             </DialogDescription>
           </DialogHeader>

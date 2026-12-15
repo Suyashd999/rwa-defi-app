@@ -74,7 +74,7 @@ export function ReviewTable({
                   <div className="text-sm">{app.debtorName}</div>
                   <AddressLabel address={app.debtor} />
                 </TableCell>
-                <TableCell className="text-right tabular-nums">${formatUsdc(app.faceAmount)}</TableCell>
+                <TableCell className="text-right tabular-nums">{formatUsdc(app.faceAmount)}</TableCell>
                 <TableCell className="text-sm">
                   {formatDate(app.dueDate, { time: true })}
                   {isExpirable(app, now) && (

@@ -118,7 +118,7 @@ function DetailBody({ app, allApps, now }: { app: Application; allApps: Applicat
           {app.state === "InReview" && ctx.claimerIsValidator === false && <RoleChip label="Claimer not a validator" tone="red" />}
         </CardTitle>
         <CardDescription>
-          ${formatUsdc(app.faceAmount)} owed by {app.debtorName} to {ctx.issuer?.companyName || "the issuer"}, revision {app.revision}
+          {formatUsdc(app.faceAmount)} owed by {app.debtorName} to {ctx.issuer?.companyName || "the issuer"}, revision {app.revision}
           {app.validator && app.state === "InReview" ? (
             <>
               , claimed by <AddressLabel address={app.validator} />
@@ -279,7 +279,7 @@ function WorkOrderSection({ app }: { app: Application }) {
     <Section title="Work order">
       <dl className="grid gap-1.5">
         <Row k="Reference">{app.workOrderRef}</Row>
-        <Row k="Face amount">${formatUsdc(app.faceAmount)}</Row>
+        <Row k="Face amount">{formatUsdc(app.faceAmount)}</Row>
         <Row k="Due date (chain time)">
           <ChainCountdown target={app.dueDate} showDate />
         </Row>
@@ -390,14 +390,14 @@ function IssuerSection({ app, ctx, allApps }: { app: Application; ctx: GuardCtx;
             <div className="flex justify-between gap-3">
               <dt className="text-muted-foreground">Exposure</dt>
               <dd className="tabular-nums">
-                ${formatUsdc(p.exposure)} / ${formatUsdc(p.effectiveLimit)}
+                {formatUsdc(p.exposure)} / {formatUsdc(p.effectiveLimit)}
               </dd>
             </div>
             <Progress value={Math.min(100, pctUsed)} aria-label={`Issuer exposure ${pctUsed.toFixed(1)}% of limit`} />
           </div>
           {p.writtenOff > 0n && (
             <Row k="Written off">
-              <span className="text-red-400">${formatUsdc(p.writtenOff)}</span>
+              <span className="text-red-400">{formatUsdc(p.writtenOff)}</span>
             </Row>
           )}
           <Row k="Applications by state">

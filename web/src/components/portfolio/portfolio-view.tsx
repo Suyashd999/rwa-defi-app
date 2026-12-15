@@ -74,11 +74,11 @@ export function PortfolioView() {
       <SummaryStats summary={summary} vault={account.vault} shares={account.lender.shares} loading={loading} />
       <HoldingsTable summary={summary} loading={loading} />
       <LoansSection summary={summary} loading={loading} />
-      <div className="grid gap-6 lg:grid-cols-5">
-        <div className="lg:col-span-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+        <div className="min-w-0 lg:col-span-3">
           <DividendsSection summary={summary} loading={loading} />
         </div>
-        <div className="lg:col-span-2">
+        <div className="min-w-0 lg:col-span-2">
           <LendingSection
             shares={account.lender.shares}
             value={account.lender.value}
