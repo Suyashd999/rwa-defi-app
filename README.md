@@ -143,11 +143,14 @@ cast rpc evm_increaseTime 700 && cast rpc evm_mine
 
 ## Deploy to Base Sepolia
 
+Step-by-step runbook (new testnet-only wallet, dry run, roles, verification, rollback): [docs/TESTNET-DEPLOY.md](docs/TESTNET-DEPLOY.md). Off 31337 the deploy seeds no demo personas and refuses anvil's public default keys.
+
 ```bash
 export PRIVATE_KEY=0x...                              # funded Base Sepolia deployer; never commit it
 export BASE_SEPOLIA_RPC=https://sepolia.base.org      # script refuses any chain id other than 84532
 export BASESCAN_API_KEY=...                           # optional: enables contract verification
 export MATURITY_DELAY=600                             # optional: seconds until INV-ACME matures (default 600)
+export VALIDATOR_ADDRESS=0x...                        # optional: validation-desk wallet (not the deployer)
 
 scripts/deploy-base-sepolia.sh     # deploys + seeds, writes deployments/84532.json
 scripts/export-abis.sh             # copies it to web/src/config/deployments/84532.json

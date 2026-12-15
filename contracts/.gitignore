@@ -5,3 +5,4 @@ broadcast/*/dry-run/
 .env
 .env.*
 !.env.example
+broadcast/**/dry-run/
