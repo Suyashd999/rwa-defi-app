@@ -1,13 +1,14 @@
+import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { formatHf, hfToNumber } from "@/lib/format";
 import { hfLevel, type HfLevel } from "@/lib/risk";
 import { cn } from "@/lib/utils";
 
-const COLORS: Record<HfLevel, { text: string; bar: string; label: string }> = {
-  none: { text: "text-emerald-400", bar: "[&_[data-slot=progress-indicator]]:bg-emerald-500", label: "No debt" },
-  safe: { text: "text-emerald-400", bar: "[&_[data-slot=progress-indicator]]:bg-emerald-500", label: "Healthy" },
-  caution: { text: "text-amber-400", bar: "[&_[data-slot=progress-indicator]]:bg-amber-500", label: "At risk" },
-  danger: { text: "text-red-400", bar: "[&_[data-slot=progress-indicator]]:bg-red-500", label: "Liquidatable soon" },
+const COLORS: Record<HfLevel, { text: string; bar: string; badge: "positive" | "caution" | "negative"; label: string }> = {
+  none: { text: "text-positive", bar: "[&_[data-slot=progress-indicator]]:bg-positive", badge: "positive", label: "No debt" },
+  safe: { text: "text-positive", bar: "[&_[data-slot=progress-indicator]]:bg-positive", badge: "positive", label: "Healthy" },
+  caution: { text: "text-caution", bar: "[&_[data-slot=progress-indicator]]:bg-caution", badge: "caution", label: "At risk" },
+  danger: { text: "text-negative", bar: "[&_[data-slot=progress-indicator]]:bg-negative", badge: "negative", label: "Liquidatable soon" },
 };
 
 /** Bar full-scale: HF 2.0 and above shows 100%. */
@@ -21,14 +22,14 @@ export type HfGaugeProps = {
   compact?: boolean;
 };
 
-/** Health-factor readout: green > 1.5, amber 1.1–1.5, red < 1.1, with a Progress bar. */
+/** Health-factor readout: positive > 1.5, caution 1.1–1.5, negative < 1.1, with a Progress bar. */
 export function HfGauge({ hf, className, compact }: HfGaugeProps) {
   if (hf === undefined) {
     return (
-      <div className={cn("space-y-1", className)}>
+      <div className={cn("space-y-2", className)}>
         <div className="flex items-baseline justify-between text-sm">
           <span className="font-semibold tabular-nums text-muted-foreground">—</span>
-          {!compact && <span className="text-xs text-muted-foreground">Price unavailable</span>}
+          {!compact && <span className="text-[13px] text-muted-foreground">Price unavailable</span>}
         </div>
         <Progress value={0} />
       </div>
@@ -39,10 +40,10 @@ export function HfGauge({ hf, className, compact }: HfGaugeProps) {
   const pct = Number.isFinite(n) ? Math.max(2, Math.min(100, (n / FULL_SCALE) * 100)) : 100;
   const c = COLORS[level];
   return (
-    <div className={cn("space-y-1", className)} data-level={level}>
-      <div className="flex items-baseline justify-between gap-2 text-sm">
-        <span className={cn("font-semibold tabular-nums", c.text)}>{formatHf(hf)}</span>
-        {!compact && <span className={cn("text-xs", c.text)}>{c.label}</span>}
+    <div className={cn("space-y-2", className)} data-level={level}>
+      <div className="flex items-center justify-between gap-2 text-sm">
+        <span className={cn("text-base font-semibold tabular-nums", c.text)}>{formatHf(hf)}</span>
+        {!compact && <Badge variant={c.badge}>{c.label}</Badge>}
       </div>
       <Progress value={pct} className={c.bar} aria-label="Health factor" />
     </div>

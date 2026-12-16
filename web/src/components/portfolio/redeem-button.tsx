@@ -77,7 +77,7 @@ function RedeemForm({ h, onClose }: { h: HoldingRow; onClose: () => void }) {
           setAmount(p);
         }}
       />
-      <dl className="space-y-1 rounded-lg bg-muted/40 p-3 text-sm">
+      <dl className="space-y-1 rounded-lg bg-muted p-3 text-sm">
         <div className="flex justify-between">
           <dt className="text-muted-foreground">Wallet balance</dt>
           <dd className="tabular-nums">{formatToken(h.wallet, 4)} {h.symbol}</dd>
@@ -88,7 +88,7 @@ function RedeemForm({ h, onClose }: { h: HoldingRow; onClose: () => void }) {
         </div>
       </dl>
       {blocker && (
-        <p className="text-xs text-amber-400" role="status">
+        <p className="text-[13px] text-muted-foreground" role="status">
           {blocker}
         </p>
       )}

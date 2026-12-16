@@ -1,6 +1,6 @@
 import { ArrowRight, CornerDownRight } from "lucide-react";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { TONE_CLASSES } from "@/components/onboarding-shared/badges";
 import type { StageTone } from "@/lib/onboarding";
 import { cn } from "@/lib/utils";
@@ -93,73 +93,82 @@ const ROLES: { role: string; who: string; where: string }[] = [
 
 function Chip({ node }: { node: Node }) {
   return (
-    <div className={cn("rounded-lg border border-border/70 px-2.5 py-1.5", node.tone && TONE_CLASSES[node.tone])}>
-      <p className="text-xs font-medium">{node.label}</p>
-      {node.actor && <p className="text-[11px] text-muted-foreground">{node.actor}</p>}
+    <div className={cn("rounded-md border px-2 py-1", node.tone ? TONE_CLASSES[node.tone] : "border-border bg-card text-foreground")}>
+      <p className="text-[13px] leading-[18px] font-medium">{node.label}</p>
+      {node.actor && <p className="text-xs leading-4 text-muted-foreground">{node.actor}</p>}
     </div>
   );
 }
 
-/** Static legend of the whole journey so a human understands every path before acting. */
+/** Static legend of the whole journey so a human understands every path before acting. Reference material, shown in the "How it works" tab. */
 export function JourneyLegend() {
   return (
-    <Card id="legend" className="scroll-mt-24">
-      <CardHeader>
-        <CardTitle>How the journey works</CardTitle>
-        <CardDescription>
-          Every path an application can take. The main line is the happy path; indented rows are the alternative branches,
-          who can take them and where they lead. All dates are chain time.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        {LANES.map((lane) => (
-          <section key={lane.title} aria-label={lane.title} className="space-y-3">
-            <div>
-              <h3 className="text-sm font-semibold">{lane.title}</h3>
-              <p className="text-xs text-muted-foreground">{lane.summary}</p>
-            </div>
-            <ol className="flex flex-wrap items-center gap-1.5">
-              {lane.main.map((n, i) => (
-                <li key={n.label} className="flex items-center gap-1.5">
-                  <Chip node={n} />
-                  {i < lane.main.length - 1 && <ArrowRight className="size-3.5 text-muted-foreground" aria-hidden />}
-                </li>
-              ))}
-            </ol>
-            <ul className="grid gap-1.5 sm:pl-4">
-              {lane.branches.map((b) => (
-                <li key={`${b.from}-${b.action}`} className="flex flex-wrap items-center gap-1.5 text-xs">
-                  <CornerDownRight className="size-3.5 text-muted-foreground" aria-hidden />
-                  <span className="text-muted-foreground">{b.from}</span>
-                  <ArrowRight className="size-3 text-muted-foreground" aria-hidden />
-                  <span className="font-medium">{b.action}</span>
-                  <span className="text-muted-foreground">({b.actor})</span>
-                  <ArrowRight className="size-3 text-muted-foreground" aria-hidden />
-                  <span className={cn("rounded px-1.5 py-0.5", TONE_CLASSES[b.tone])}>{b.to}</span>
-                  {b.note && <span className="text-muted-foreground">· {b.note}</span>}
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
+    <section id="legend" aria-labelledby="legend-title" className="scroll-mt-24">
+      <div className="space-y-6">
+        <h2 id="legend-title" className="sr-only">How the journey works</h2>
+        <p className="max-w-[70ch] text-[13px] leading-[18px] text-muted-foreground">
+          The main line is the happy path; the rows beneath it are the branches. All dates are chain time.
+        </p>
 
-        <section aria-label="Who does what" className="space-y-2">
-          <h3 className="text-sm font-semibold">Who does what</h3>
-          <ul className="divide-y divide-border/60 text-sm">
-            {ROLES.map((r) => (
-              <li key={r.role} className="grid gap-1 py-2 sm:grid-cols-[12rem_14rem_1fr]">
-                <span className="font-medium">{r.role}</span>
-                <span className="text-xs text-muted-foreground">{r.who}</span>
-                <span className="text-xs">{r.where}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="text-xs text-muted-foreground">
+        <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
+          {LANES.map((lane) => (
+            <section key={lane.title} aria-label={lane.title} className="min-w-0 space-y-3">
+              <div className="space-y-0.5">
+                <h3 className="text-sm leading-5 font-medium">{lane.title}</h3>
+                <p className="max-w-[70ch] text-[13px] leading-[18px] text-muted-foreground">{lane.summary}</p>
+              </div>
+              <ol className="flex flex-wrap items-center gap-1.5">
+                {lane.main.map((n, i) => (
+                  <li key={n.label} className="flex items-center gap-1.5">
+                    <Chip node={n} />
+                    {i < lane.main.length - 1 && <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />}
+                  </li>
+                ))}
+              </ol>
+              <ul className="divide-y border-y">
+                {lane.branches.map((b) => (
+                  <li key={`${b.from}-${b.action}`} className="flex flex-wrap items-center gap-x-1.5 gap-y-1 py-2 text-[13px] leading-[18px]">
+                    <CornerDownRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+                    <span className="text-muted-foreground">{b.from}</span>
+                    <ArrowRight className="size-3 shrink-0 text-muted-foreground" aria-hidden />
+                    <span className="font-medium">{b.action}</span>
+                    <span className="text-muted-foreground">({b.actor})</span>
+                    <ArrowRight className="size-3 shrink-0 text-muted-foreground" aria-hidden />
+                    <span className={cn("rounded-md border px-1.5 text-xs leading-5 font-medium", TONE_CLASSES[b.tone])}>{b.to}</span>
+                    {b.note && <span className="text-muted-foreground">· {b.note}</span>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+
+        <section aria-label="Who does what" className="space-y-3">
+          <h3 className="text-sm leading-5 font-medium">Who does what</h3>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Role</TableHead>
+                <TableHead>Who</TableHead>
+                <TableHead>Where</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {ROLES.map((r) => (
+                <TableRow key={r.role}>
+                  <TableCell className="font-medium whitespace-normal">{r.role}</TableCell>
+                  <TableCell className="text-[13px] whitespace-normal text-muted-foreground">{r.who}</TableCell>
+                  <TableCell className="text-[13px] whitespace-normal">{r.where}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          <p className="max-w-[70ch] text-[13px] leading-[18px] text-muted-foreground">
             Separation of duties is enforced on chain: an address cannot be both validator and issuer, or validator and
             admin; a validator can never claim a work order where it is the issuer or the debtor.
           </p>
         </section>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

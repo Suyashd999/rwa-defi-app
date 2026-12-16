@@ -6,8 +6,10 @@ import type { Abi, Address } from "viem";
 
 import { assetOnboardingAbi, complianceRegistryAbi, riskEngineAbi, rWAAssetTokenAbi } from "@/abi";
 import { Button } from "@/components/ui/button";
+import { DetailsSection, ExpandableRow, ExpandableTable } from "@/components/ui/expandable-table";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { TableCell, TableHead } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AddressLabel, GuardedButton, RoleChip } from "@/components/onboarding-shared";
 import { useDeployment } from "@/hooks/use-deployment";
@@ -19,7 +21,7 @@ import { issuerStatusFromCode, tokenSymbolOf, type Application, type IssuerStatu
 import { guards, type GuardCtx } from "@/lib/onboarding-guards";
 import { POLL_MS } from "@/lib/query";
 
-import { AdminCard, Warn } from "../admin-ui";
+import { AdminCard, Col, DangerZone, Subsection, TwoCol, Warn } from "../admin-ui";
 import { parseAccount, roleGrantGuard, roleRevokeGuard, roleTargetKey, type RoleCheckInput } from "../onboarding-logic";
 import { ConfirmAction } from "./shared";
 
@@ -121,81 +123,9 @@ export function RolesCard({ applications, ctxById }: { applications: Application
       roles={[{ label: "DEFAULT_ADMIN on the target contract", held: check.callerIsRoleAdmin === true }]}
       allowed
     >
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="space-y-1.5">
-          <Label htmlFor={inputId}>Address</Label>
-          <Input
-            id={inputId}
-            placeholder="0x…"
-            value={accountText}
-            onChange={(e) => setAccountText(e.target.value)}
-            aria-invalid={accountText.trim() !== "" && !account ? true : undefined}
-            autoComplete="off"
-            spellCheck={false}
-          />
-          {me && (
-            <Button type="button" variant="ghost" size="xs" onClick={() => setAccountText(me)}>
-              Use my address
-            </Button>
-          )}
-        </div>
-        <div className="space-y-1.5">
-          <Label>Role</Label>
-          <Select value={key} items={items} onValueChange={(v) => typeof v === "string" && setKey(v)}>
-            <SelectTrigger className="w-full" aria-label="Role to grant or revoke">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {items.map((i) => (
-                <SelectItem key={i.value} value={i.value}>
-                  {i.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {target.contract === "Token" && tokenApp && (
-            <p className="text-xs text-muted-foreground">
-              {target.symbol} is application #{tokenApp.id.toString()} ({tokenApp.state}); its issuer cannot hold roles on it.
-            </p>
-          )}
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-start gap-3">
-        <ConfirmAction
-          triggerLabel="Grant"
-          title={`Grant ${label}`}
-          description={<>The address below receives {label}. This is an on-chain role change.</>}
-          confirmLabel="Grant role"
-          guard={grantGuard}
-          isPending={actions.isPending}
-          onConfirm={() => (account ? actions.grantRole(target, account) : Promise.resolve(null))}
-        >
-          <AddressLabel address={account} />
-        </ConfirmAction>
-        <ConfirmAction
-          triggerLabel="Revoke"
-          title={`Revoke ${label}`}
-          description={<>The address below loses {label}. A revoked validator keeps its open claims until an admin releases them.</>}
-          confirmLabel="Revoke role"
-          guard={revokeGuard}
-          isPending={actions.isPending}
-          destructive
-          triggerVariant="outline"
-          onConfirm={() => (account ? actions.revokeRole(target, account) : Promise.resolve(null))}
-        >
-          <AddressLabel address={account} />
-        </ConfirmAction>
-      </div>
-      <Warn tone="info">
-        Four-eyes rule: the platform admin can never hold VALIDATOR_ROLE (C49), so credit approval stays with the Platform
-        validation desk wallet. Token roles (WO-n) are governed by the unmodified token contracts; the &quot;issuer cannot service
-        its own token&quot; rule is enforced in this card only.
-      </Warn>
-
       {orphanClaims.length > 0 && (
-        <div className="space-y-2 rounded-lg border border-red-500/30 bg-red-500/5 p-3" data-testid="orphan-claims">
-          <p className="text-sm font-medium text-red-400">Claims held by addresses without VALIDATOR_ROLE</p>
+        <div className="space-y-2 rounded-lg border border-negative-border bg-negative-soft p-3" data-testid="orphan-claims">
+          <p className="text-sm font-medium text-negative">Claims held by addresses without VALIDATOR_ROLE</p>
           <ul className="grid gap-2">
             {orphanClaims.map((a) => {
               const ctx = ctxById.get(a.id);
@@ -221,45 +151,153 @@ export function RolesCard({ applications, ctxById }: { applications: Application
         </div>
       )}
 
-      <div className="space-y-2">
-        <p className="text-sm font-medium">Current holders</p>
-        {holdersError ? (
-          <Warn tone="bad">Could not read role holders: {holdersError.message.split("\n")[0]}</Warn>
-        ) : holdersLoading ? (
-          <p className="text-xs text-muted-foreground">Replaying role events…</p>
-        ) : (
-          <ul className="divide-y divide-border/60 text-sm">
-            {holders.map((h) => {
-              const hl = roleTargetLabel(h.target);
-              return (
-                <li key={roleTargetKey(h.target)} className="grid gap-1 py-2 sm:grid-cols-[16rem_minmax(0,1fr)]">
-                  <span className="font-mono text-xs">{hl}</span>
-                  <span className="flex flex-wrap items-center gap-2">
-                    {h.accounts.length === 0 && <span className="text-xs text-muted-foreground">No holders</span>}
-                    {h.accounts.map((a) => (
-                      <span key={a} className="inline-flex items-center gap-1">
-                        <AddressLabel address={a} />
-                        <Button
-                          type="button"
-                          size="xs"
-                          variant="ghost"
-                          aria-label={`Select ${a} with ${hl}`}
-                          onClick={() => {
-                            setKey(roleTargetKey(h.target));
-                            setAccountText(a);
-                          }}
-                        >
-                          Select
-                        </Button>
-                      </span>
-                    ))}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
+      <TwoCol>
+        <Col>
+          <div className="space-y-1.5">
+            <Label htmlFor={inputId}>Address</Label>
+            <Input
+              id={inputId}
+              placeholder="0x…"
+              className="font-mono"
+              value={accountText}
+              onChange={(e) => setAccountText(e.target.value)}
+              aria-invalid={accountText.trim() !== "" && !account ? true : undefined}
+              autoComplete="off"
+              spellCheck={false}
+            />
+            {me && (
+              <Button type="button" variant="ghost" size="xs" onClick={() => setAccountText(me)}>
+                Use my address
+              </Button>
+            )}
+          </div>
+          <div className="space-y-1.5">
+            <Label>Role</Label>
+            <Select value={key} items={items} onValueChange={(v) => typeof v === "string" && setKey(v)}>
+              <SelectTrigger className="w-full" aria-label="Role to grant or revoke">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {items.map((i) => (
+                  <SelectItem key={i.value} value={i.value}>
+                    {i.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {target.contract === "Token" && tokenApp && (
+              <p className="text-[13px] leading-[18px] text-muted-foreground">
+                {target.symbol} is application #{tokenApp.id.toString()} ({tokenApp.state}); its issuer cannot hold roles on it.
+              </p>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-start gap-3">
+            <ConfirmAction
+              triggerLabel="Grant"
+              title={`Grant ${label}`}
+              description={<>The address below receives {label}. This is an on-chain role change.</>}
+              confirmLabel="Grant role"
+              guard={grantGuard}
+              isPending={actions.isPending}
+              onConfirm={() => (account ? actions.grantRole(target, account) : Promise.resolve(null))}
+            >
+              <AddressLabel address={account} />
+            </ConfirmAction>
+          </div>
+          <Warn tone="info">
+            Four-eyes rule: the platform admin can never hold VALIDATOR_ROLE (C49), so credit approval stays with the Platform
+            validation desk wallet. Token roles (WO-n) are governed by the unmodified token contracts; the &quot;issuer cannot service
+            its own token&quot; rule is enforced in this card only.
+          </Warn>
+        </Col>
+
+        <Subsection title="Current holders">
+          {holdersError ? (
+            <Warn tone="bad">Could not read role holders: {holdersError.message.split("\n")[0]}</Warn>
+          ) : holdersLoading ? (
+            <p className="text-[13px] leading-[18px] text-muted-foreground">Replaying role events…</p>
+          ) : (
+            <ExpandableTable
+              aria-label="Current role holders"
+              header={
+                <>
+                  <TableHead>Role</TableHead>
+                  <TableHead>Holders</TableHead>
+                </>
+              }
+            >
+              {holders.map((h) => {
+                const hl = roleTargetLabel(h.target);
+                return (
+                  <ExpandableRow
+                    key={roleTargetKey(h.target)}
+                    id={roleTargetKey(h.target)}
+                    label={hl}
+                    colSpan={2}
+                    cells={
+                      <>
+                        <TableCell className="font-mono text-xs whitespace-normal">{hl}</TableCell>
+                        <TableCell className="text-[13px] whitespace-normal">
+                          {h.accounts.length === 0 ? (
+                            <span className="text-muted-foreground">No holders</span>
+                          ) : h.accounts.length === 1 ? (
+                            <AddressLabel address={h.accounts[0]} compact />
+                          ) : (
+                            `${h.accounts.length} holders`
+                          )}
+                        </TableCell>
+                      </>
+                    }
+                    details={
+                      h.accounts.length === 0 ? (
+                        <p className="text-[13px] text-muted-foreground">Nobody holds {hl}.</p>
+                      ) : (
+                        <DetailsSection title="Holders">
+                          <ul className="space-y-1.5">
+                            {h.accounts.map((a) => (
+                              <li key={a} className="flex flex-wrap items-center gap-2">
+                                <AddressLabel address={a} />
+                                <Button
+                                  type="button"
+                                  size="xs"
+                                  variant="ghost"
+                                  aria-label={`Select ${a} with ${hl}`}
+                                  onClick={() => {
+                                    setKey(roleTargetKey(h.target));
+                                    setAccountText(a);
+                                  }}
+                                >
+                                  Select
+                                </Button>
+                              </li>
+                            ))}
+                          </ul>
+                        </DetailsSection>
+                      )
+                    }
+                  />
+                );
+              })}
+            </ExpandableTable>
+          )}
+        </Subsection>
+      </TwoCol>
+
+      <DangerZone description="Removes the role selected above from the address above. A revoked validator keeps its open claims until an admin releases them.">
+        <ConfirmAction
+          triggerLabel="Revoke"
+          title={`Revoke ${label}`}
+          description={<>The address below loses {label}. A revoked validator keeps its open claims until an admin releases them.</>}
+          confirmLabel="Revoke role"
+          guard={revokeGuard}
+          isPending={actions.isPending}
+          destructive
+          onConfirm={() => (account ? actions.revokeRole(target, account) : Promise.resolve(null))}
+        >
+          <AddressLabel address={account} />
+        </ConfirmAction>
+      </DangerZone>
     </AdminCard>
   );
 }

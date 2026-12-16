@@ -5,16 +5,16 @@ import { useMemo } from "react";
 import { ArrowRight } from "lucide-react";
 import { useAccount } from "wagmi";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
-import { AddressLabel, ChainCountdown, RoleChip } from "@/components/onboarding-shared";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ChainCountdown, RoleChip } from "@/components/onboarding-shared";
 import { useAccountData, useKyc } from "@/hooks/use-account-data";
 import { useAccountAssets, useAllAssets } from "@/hooks/use-all-assets";
 import { useDeployment } from "@/hooks/use-deployment";
 import { useBaseGuardCtx, useIssuers, useOnboardingRoles } from "@/hooks/use-onboarding";
 import { useRoles } from "@/hooks/use-roles";
 import { personaOf } from "@/lib/demo-wallets";
-import { formatDate, formatUsdc } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { tokenSymbolOf, type Application } from "@/lib/onboarding";
 import { guards, type ActionId, type GuardCtx } from "@/lib/onboarding-guards";
 
@@ -115,19 +115,70 @@ export function ActingAsPanel({ applications, ctxById }: { applications: Applica
   const needsKyc = !kyc || !kyc.isVerified || kyc.isExpired;
 
   return (
-    <Card data-testid="acting-as">
-      <CardHeader>
-        <CardTitle>Acting as</CardTitle>
-        <CardDescription>{persona ?? "Connected wallet"}</CardDescription>
+    <Card data-testid="acting-as" className="gap-0 py-0">
+      <CardHeader className="gap-3 pt-5 pb-4">
+        <div className="space-y-0.5">
+          <CardTitle>Acting as</CardTitle>
+          <CardDescription>{persona ?? "Connected wallet"}</CardDescription>
+        </div>
+        <div className="flex flex-wrap gap-1.5" aria-label="Roles held">
+          {chips.length === 0 ? (
+            <span className="text-[13px] text-muted-foreground">No roles yet.</span>
+          ) : (
+            chips.map((c) => <RoleChip key={c.label} label={c.label} tone={c.tone} />)
+          )}
+        </div>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="space-y-1.5 text-sm">
-          <AddressLabel address={address} showPersona={false} />
-          <p>
+
+      <section className="border-t" aria-labelledby="next-actions-title">
+        <div className="flex items-center justify-between gap-2 px-5 pt-4 pb-3">
+          <h2 id="next-actions-title" className="text-sm leading-5 font-semibold">Your next actions</h2>
+          {items.length > 0 && <Badge className="tabular-nums">{items.length}</Badge>}
+        </div>
+        {items.length === 0 ? (
+          <div className="space-y-3">
+            <p className="px-5 text-[13px] leading-[18px] text-muted-foreground">Nothing is waiting on this wallet.</p>
+            <ul className="divide-y border-t" data-testid="next-actions">
+              {(ob.issuerStatus === "None" || ob.issuerStatus === "Rejected") && (
+                <EntryLink href="/issuer" label="Apply as issuer" reason="Companies with a work order owed to them start here." />
+              )}
+              {needsKyc && (
+                <EntryLink href="/onboarding" label="Verify wallet" reason="KYC (testnet self-attest) unlocks every role." />
+              )}
+              <EntryLink href="/market" label="Browse market" reason="Buy tokenized work orders at a discount." />
+            </ul>
+          </div>
+        ) : primary.length === 0 ? (
+          <p className="px-5 pb-4 text-[13px] leading-[18px] text-muted-foreground">No primary actions.</p>
+        ) : (
+          <ul className="divide-y border-t" data-testid="next-actions">
+            {primary.map((i) => (
+              <ActionLink key={i.key} item={i} />
+            ))}
+          </ul>
+        )}
+        {secondary.length > 0 && (
+          <details className="group border-t">
+            <summary className="cursor-pointer px-5 py-3 text-[13px] text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset">
+              Other available actions ({secondary.length})
+            </summary>
+            <ul className="divide-y border-t">
+              {secondary.map((i) => (
+                <ActionLink key={i.key} item={i} />
+              ))}
+            </ul>
+          </details>
+        )}
+      </section>
+
+      <dl className="border-t px-5 py-4 text-[13px] leading-[18px]">
+        <div className="flex items-center justify-between gap-3">
+          <dt className="text-muted-foreground">Compliance</dt>
+          <dd className="text-right">
             {kyc === undefined ? (
               <span className="text-muted-foreground">Checking KYC…</span>
             ) : kyc.isVerified ? (
-              <span className="text-emerald-400">
+              <span className="text-positive">
                 KYC verified
                 {!kyc.isSystem && kyc.expiresAt > 0n && (
                   <span className="text-muted-foreground">
@@ -136,62 +187,11 @@ export function ActingAsPanel({ applications, ctxById }: { applications: Applica
                 )}
               </span>
             ) : (
-              <span className="text-amber-400">{kyc.isExpired ? "KYC expired" : "Not verified"}</span>
+              <span className="text-caution">{kyc.isExpired ? "KYC expired" : "Not verified"}</span>
             )}
-          </p>
-          <p className="text-muted-foreground">
-            USDC balance <span className="font-medium text-foreground tabular-nums">{formatUsdc(base.usdcBalance)}</span>
-          </p>
+          </dd>
         </div>
-
-        <div className="flex flex-wrap gap-1.5" aria-label="Roles held">
-          {chips.length === 0 ? (
-            <span className="text-xs text-muted-foreground">No roles yet: any verified wallet can invest, lend or apply as an issuer.</span>
-          ) : (
-            chips.map((c) => <RoleChip key={c.label} label={c.label} tone={c.tone} />)
-          )}
-        </div>
-
-        <Separator />
-
-        <div className="space-y-2">
-          <h2 className="text-sm font-semibold">Your next actions</h2>
-          {items.length === 0 ? (
-            <div className="space-y-2">
-              <p className="text-xs text-muted-foreground">Nothing is waiting on this wallet. Useful entry points:</p>
-              <ul className="grid gap-1.5" data-testid="next-actions">
-                {(ob.issuerStatus === "None" || ob.issuerStatus === "Rejected") && (
-                  <EntryLink href="/issuer" label="Apply as issuer" reason="Companies with a work order owed to them start here." />
-                )}
-                {needsKyc && (
-                  <EntryLink href="/onboarding" label="Verify wallet" reason="KYC (testnet self-attest) unlocks every role." />
-                )}
-                <EntryLink href="/market" label="Browse market" reason="Buy tokenized work orders at a discount." />
-              </ul>
-            </div>
-          ) : primary.length === 0 ? (
-            <p className="text-xs text-muted-foreground">No primary actions; the alternatives below are available.</p>
-          ) : (
-            <ul className="grid gap-1.5" data-testid="next-actions">
-              {primary.map((i) => (
-                <ActionLink key={i.key} item={i} />
-              ))}
-            </ul>
-          )}
-          {secondary.length > 0 && (
-            <details className="group">
-              <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground">
-                Other available actions ({secondary.length})
-              </summary>
-              <ul className="mt-1.5 grid gap-1.5">
-                {secondary.map((i) => (
-                  <ActionLink key={i.key} item={i} />
-                ))}
-              </ul>
-            </details>
-          )}
-        </div>
-      </CardContent>
+      </dl>
     </Card>
   );
 }
@@ -201,16 +201,16 @@ function ActionLink({ item }: { item: Item }) {
     <li data-testid="next-action">
       <Link
         href={item.href}
-        className="group flex items-start justify-between gap-2 rounded-lg border border-border/60 px-3 py-2 transition-colors hover:border-emerald-500/40 hover:bg-emerald-500/5"
+        className="group flex items-start justify-between gap-3 px-5 py-3 transition-colors duration-150 outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       >
-        <span className="min-w-0">
-          <span className="block text-sm font-medium">
+        <span className="min-w-0 space-y-0.5">
+          <span className="block text-sm leading-5 font-medium text-foreground">
             {item.label}
             {item.context && <span className="ml-1.5 font-normal text-muted-foreground">{item.context}</span>}
           </span>
-          <span className="block text-xs text-muted-foreground">{item.reason}</span>
+          <span className="block text-[13px] leading-[18px] text-muted-foreground">{item.reason}</span>
         </span>
-        <ArrowRight className="mt-0.5 size-4 shrink-0 text-muted-foreground group-hover:text-emerald-400" aria-hidden />
+        <ArrowRight className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
       </Link>
     </li>
   );

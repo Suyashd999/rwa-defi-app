@@ -108,7 +108,7 @@ function LiquidateForm({
       </DialogHeader>
 
       <div className="space-y-4">
-        <div className="space-y-1.5 rounded-lg bg-muted/40 p-3">
+        <div className="space-y-1.5 rounded-lg bg-muted/50 p-3">
           <PreviewRow label="Debt">{formatUsdc(row.debt)}</PreviewRow>
           <PreviewRow label="Collateral">{formatToken(row.collateral)} {symbol}</PreviewRow>
           <PreviewRow label="Fair value">{fv === undefined ? "Stale" : `${formatUsdc(fv, 4)} / token`}</PreviewRow>
@@ -116,7 +116,7 @@ function LiquidateForm({
         </div>
 
         {ceiling && (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[13px] leading-[18px] text-muted-foreground">
             {ceiling.closeRule === "full"
               ? "HF is below 0.95 (or debt ≤ $100), so the full debt can be repaid in one call."
               : "HF is between 0.95 and 1.0: at most 50% of the debt can be repaid per call."}{" "}
@@ -135,7 +135,7 @@ function LiquidateForm({
           disabled={isPending}
         />
 
-        <div className="space-y-1.5 rounded-lg border p-3">
+        <div className="space-y-1.5 rounded-lg bg-muted/50 p-3">
           <PreviewRow label="You repay">{quote ? formatUsdc(quote.repay) : "—"}</PreviewRow>
           <PreviewRow label={`You receive`} tone="good">
             {quote ? `${formatToken(quote.seize, 4)} ${symbol}` : "—"}
@@ -143,7 +143,7 @@ function LiquidateForm({
           <PreviewRow label="Seized value (fair value)">{quote ? formatUsdc(quote.seizeValue) : "—"}</PreviewRow>
           <PreviewRow label="Estimated profit" tone="good">{quote ? formatUsdc(quote.profit) : "—"}</PreviewRow>
           {quote?.cappedByCollateral && (
-            <p className="text-xs text-amber-400">
+            <p className="text-[13px] leading-[18px] text-caution">
               Collateral is insufficient for the full amount: repay and seize are capped. Any remaining debt becomes bad
               debt covered by the first-loss reserve.
             </p>

@@ -6,9 +6,10 @@ import type { Abi } from "viem";
 
 import { complianceRegistryAbi } from "@/abi";
 import { Button } from "@/components/ui/button";
+import { DetailsField, DetailsGrid, DetailsList, DetailsSection, ExpandableRow, ExpandableTable } from "@/components/ui/expandable-table";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { TableCell, TableHead } from "@/components/ui/table";
 import { AddressLabel, DocumentLink, GuardedButton, IssuerStatusBadge, ReasonDialog } from "@/components/onboarding-shared";
 import { useDeployment } from "@/hooks/use-deployment";
 import { useIssuers } from "@/hooks/use-onboarding";
@@ -80,94 +81,132 @@ export function IssuersCard({ base }: { base: BaseGuardCtx }) {
       {isLoading ? (
         <p className="text-sm text-muted-foreground">Loading issuers…</p>
       ) : issuers.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No issuer applications{filter === "all" ? " yet" : ` with status ${filter}`}.</p>
+        <p className="text-sm text-muted-foreground">
+          No issuer applications{filter === "all" ? " yet. Companies appear here once they apply as issuers." : ` with status ${filter}.`}
+        </p>
       ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Company</TableHead>
-              <TableHead>Status</TableHead>
+        <ExpandableTable
+          aria-label="Issuer applications"
+          header={
+            <>
+              <TableHead className="min-w-[14rem]">Company</TableHead>
               <TableHead>Applied</TableHead>
               <TableHead>KYC</TableHead>
               <TableHead className="text-right">Exposure / limit</TableHead>
-              <TableHead className="text-right">Written off</TableHead>
-              <TableHead>Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {issuers.map((p) => {
-              const verified = kyc.get(p.address.toLowerCase());
-              const ctx: GuardCtx = { ...base, issuer: p, issuerVerified: verified };
-              return (
-                <TableRow key={p.address} data-testid={`issuer-${p.address}`}>
-                  <TableCell className="whitespace-normal">
-                    <p className="font-medium">{p.companyName || "—"}</p>
-                    <AddressLabel address={p.address} />
-                    <DocumentLink hash={p.profileHash} label="Profile" className="mt-1" />
-                  </TableCell>
-                  <TableCell>
-                    <IssuerStatusBadge status={p.status} />
-                  </TableCell>
-                  <TableCell className="text-xs">{p.appliedAt > 0n ? formatDate(p.appliedAt, { time: true }) : "—"}</TableCell>
-                  <TableCell className="text-xs">
-                    {verified === undefined ? "…" : verified ? <span className="text-emerald-400">Verified</span> : <span className="text-red-400">Not verified</span>}
-                  </TableCell>
-                  <TableCell className="text-right text-xs tabular-nums">
-                    {formatUsdc(p.exposure)} / {formatUsdc(p.effectiveLimit)}
-                    {p.limitOverride > 0n && <span className="block text-muted-foreground">override</span>}
-                  </TableCell>
-                  <TableCell className={p.writtenOff > 0n ? "text-right text-xs text-red-400 tabular-nums" : "text-right text-xs tabular-nums"}>
-                    {formatUsdc(p.writtenOff)}
-                  </TableCell>
-                  <TableCell className="whitespace-normal">
-                    <div className="flex flex-wrap items-start gap-2">
-                      {p.status === "Pending" && (
-                        <>
-                          <GuardedButton guard={guards.approveIssuer(undefined, ctx)} isPending={actions.isPending} size="sm" onClick={() => void actions.approveIssuer(p.address)}>
-                            Approve
-                          </GuardedButton>
-                          <ReasonDialog
-                            title={`Reject ${p.companyName || "issuer"}`}
-                            actionLabel="Reject issuer"
-                            triggerLabel="Reject"
-                            triggerSize="sm"
-                            destructive
-                            guard={guards.rejectIssuer(undefined, ctx)}
-                            isPending={actions.isPending}
-                            onSubmit={(reason) => actions.rejectIssuer(p.address, reason)}
-                            description="The applicant can re-apply after 1 day of chain time."
-                          />
-                        </>
-                      )}
-                      {p.status === "Approved" && (
-                        <ReasonDialog
-                          title={`Suspend ${p.companyName || "issuer"}`}
-                          actionLabel="Suspend issuer"
-                          triggerLabel="Suspend"
-                          triggerSize="sm"
-                          destructive
-                          guard={guards.suspendIssuer(undefined, ctx)}
-                          isPending={actions.isPending}
-                          onSubmit={(reason) => actions.suspendIssuer(p.address, reason)}
-                          description="Blocks new submissions, resubmissions, tokenization and validator claims / approvals for this issuer. Existing tokens are unaffected."
-                        />
-                      )}
-                      {p.status === "Suspended" && (
-                        <GuardedButton guard={guards.reinstateIssuer(undefined, ctx)} isPending={actions.isPending} size="sm" onClick={() => void actions.reinstateIssuer(p.address)}>
-                          Reinstate
-                        </GuardedButton>
-                      )}
+              <TableHead>Status</TableHead>
+              <TableHead className="text-right"><span className="sr-only">Actions</span></TableHead>
+            </>
+          }
+        >
+          {issuers.map((p) => {
+            const verified = kyc.get(p.address.toLowerCase());
+            const ctx: GuardCtx = { ...base, issuer: p, issuerVerified: verified };
+            const pending = p.status === "Pending";
+            return (
+              <ExpandableRow
+                key={`${p.address}-${pending}`}
+                id={p.address}
+                label={p.companyName || p.address}
+                colSpan={6}
+                testId={`issuer-${p.address}`}
+                // Pending issuers await an approve / reject decision.
+                defaultOpen={pending}
+                cells={
+                  <>
+                    <TableCell className="min-w-[14rem] whitespace-normal">
+                      <p className="font-medium">{p.companyName || "—"}</p>
+                      <AddressLabel address={p.address} compact />
+                    </TableCell>
+                    <TableCell className="text-[13px]">{p.appliedAt > 0n ? formatDate(p.appliedAt) : "—"}</TableCell>
+                    <TableCell className="text-[13px]">
+                      {verified === undefined ? "…" : verified ? <span className="text-positive">Verified</span> : <span className="text-negative">Not verified</span>}
+                    </TableCell>
+                    <TableCell className="text-right text-[13px] tabular-nums">
+                      {formatUsdc(p.exposure)} / {formatUsdc(p.effectiveLimit)}
+                      {p.limitOverride > 0n && <span className="block text-muted-foreground">override</span>}
+                    </TableCell>
+                    <TableCell>
+                      <IssuerStatusBadge status={p.status} />
+                    </TableCell>
+                  </>
+                }
+                actions={
+                  <div className="flex flex-wrap items-start justify-end gap-2">
+                    {p.status === "Pending" && (
+                      <GuardedButton guard={guards.approveIssuer(undefined, ctx)} isPending={actions.isPending} size="sm" onClick={() => void actions.approveIssuer(p.address)}>
+                        Approve
+                      </GuardedButton>
+                    )}
+                    {p.status === "Suspended" && (
+                      <GuardedButton guard={guards.reinstateIssuer(undefined, ctx)} isPending={actions.isPending} size="sm" onClick={() => void actions.reinstateIssuer(p.address)}>
+                        Reinstate
+                      </GuardedButton>
+                    )}
+                    {p.status === "Pending" && (
+                      <ReasonDialog
+                        title={`Reject ${p.companyName || "issuer"}`}
+                        actionLabel="Reject issuer"
+                        triggerLabel="Reject"
+                        triggerSize="sm"
+                        destructive
+                        guard={guards.rejectIssuer(undefined, ctx)}
+                        isPending={actions.isPending}
+                        onSubmit={(reason) => actions.rejectIssuer(p.address, reason)}
+                        description="The applicant can re-apply after 1 day of chain time."
+                      />
+                    )}
+                    {p.status === "Approved" && (
+                      <ReasonDialog
+                        title={`Suspend ${p.companyName || "issuer"}`}
+                        actionLabel="Suspend issuer"
+                        triggerLabel="Suspend"
+                        triggerSize="sm"
+                        destructive
+                        guard={guards.suspendIssuer(undefined, ctx)}
+                        isPending={actions.isPending}
+                        onSubmit={(reason) => actions.suspendIssuer(p.address, reason)}
+                        description="Blocks new submissions, resubmissions, tokenization and validator claims / approvals for this issuer. Existing tokens are unaffected."
+                      />
+                    )}
+                  </div>
+                }
+                details={
+                  <DetailsGrid>
+                    <DetailsSection title="Profile">
+                      <DetailsList>
+                        <DetailsField label="Applied">{p.appliedAt > 0n ? formatDate(p.appliedAt, { time: true }) : "—"}</DetailsField>
+                        <DetailsField label="Wallet">
+                          <span className="font-mono text-xs break-all">{p.address}</span>
+                        </DetailsField>
+                        <DetailsField label="Profile document">
+                          <DocumentLink hash={p.profileHash} label="Profile" />
+                        </DetailsField>
+                      </DetailsList>
+                    </DetailsSection>
+                    <DetailsSection title="Exposure">
+                      <DetailsList>
+                        <DetailsField label="Open exposure">{formatUsdc(p.exposure)}</DetailsField>
+                        <DetailsField label="Effective limit">
+                          {formatUsdc(p.effectiveLimit)}
+                          {p.limitOverride > 0n ? " (override)" : " (default)"}
+                        </DetailsField>
+                        <DetailsField label="Written off">
+                          <span className={p.writtenOff > 0n ? "text-negative" : undefined}>{formatUsdc(p.writtenOff)}</span>
+                        </DetailsField>
+                      </DetailsList>
+                    </DetailsSection>
+                    <DetailsSection title="More actions">
                       <SetLimit issuer={p} isAdmin={base.isOnboardingAdmin} isPending={actions.isPending} onSet={(limit) => actions.setIssuerExposureLimit(p.address, limit)} />
-                    </div>
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
+                    </DetailsSection>
+                  </DetailsGrid>
+                }
+              />
+            );
+          })}
+        </ExpandableTable>
       )}
       {total > PAGE_SIZE && (
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
           <Button size="sm" variant="outline" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
             Previous
           </Button>

@@ -87,16 +87,16 @@ export function ReasonDialog({
               onChange={(e) => setText(e.target.value)}
               placeholder={placeholder}
               rows={4}
-              className="w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm shadow-xs transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring aria-invalid:border-destructive"
               aria-invalid={text.length > 0 && !valid ? true : undefined}
             />
-            <div className="flex justify-between text-xs text-muted-foreground">
+            <div className="flex justify-between gap-3 text-[13px] leading-[18px] text-muted-foreground">
               <span>{PUBLIC_NOTE_WARNING}</span>
-              <span className={bytes > MAX_NOTE_LENGTH ? "text-red-400" : undefined}>
+              <span className={bytes > MAX_NOTE_LENGTH ? "text-negative" : undefined}>
                 {bytes}/{MAX_NOTE_LENGTH}
               </span>
             </div>
-            {!valid && <p className="text-xs text-muted-foreground">A reason is required (1-280 characters).</p>}
+            {!valid && <p className="text-[13px] text-muted-foreground">A reason is required (1-280 characters).</p>}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)} disabled={busy}>

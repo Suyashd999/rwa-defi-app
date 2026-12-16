@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useUniquenessCheck } from "@/hooks/use-onboarding";
 import { useOnboardingActions } from "@/hooks/use-onboarding-actions";
-import { formatDate, formatUsdc, toInputString } from "@/lib/format";
+import { formatDate, formatDurationCompact, formatUsdc, toInputString } from "@/lib/format";
 import {
   MAX_NAME_LENGTH,
   MAX_NOTE_LENGTH,
@@ -22,7 +22,15 @@ import {
 import { checkSubmitInput, guards, type BaseGuardCtx, type GuardCtx, type GuardResult } from "@/lib/onboarding-guards";
 import { cn } from "@/lib/utils";
 
-import { dueDateFromDays, tenorDays } from "./logic";
+import {
+  DUE_UNITS,
+  dueDateFromDuration,
+  dueInError,
+  parseWholeNumber,
+  showDueUnitSelect,
+  tenorBoundsForUnit,
+  type DueUnit,
+} from "./logic";
 
 /** Values that pre-fill the form ("Submit again" after a terminal state, or a resubmission). */
 export type WorkOrderPrefill = {
@@ -46,7 +54,11 @@ export function WorkOrderForm(props: Props) {
 
   const ids = { name: useId(), wallet: useId(), ref: useId(), days: useId(), keep: useId(), note: useId() };
   const actions = useOnboardingActions();
-  const tenor = tenorDays(ctx.config.minTenor, ctx.config.maxTenor);
+  // Unit select only when the live on-chain minimum tenor is below 1 day (testnet); otherwise days only, as before.
+  const subDay = showDueUnitSelect(ctx.config.minTenor);
+  const [unitChoice, setUnitChoice] = useState<DueUnit>("days");
+  const unit: DueUnit = subDay ? unitChoice : "days";
+  const tenor = tenorBoundsForUnit(unit, ctx.config.minTenor, ctx.config.maxTenor);
 
   const [debtorName, setDebtorName] = useState(pre.debtorName ?? "");
   const [walletText, setWalletText] = useState<string>(pre.debtor ?? "");
@@ -67,17 +79,14 @@ export function WorkOrderForm(props: Props) {
   else if (debtor && ctx.account && debtor.toLowerCase() === ctx.account.toLowerCase())
     walletError = "This is your own wallet: the debtor must be a different company.";
 
-  const days = /^\d+$/.test(daysText.trim()) ? Number(daysText.trim()) : undefined;
-  let daysError: string | undefined;
-  if (!keepDue) {
-    if (ctx.config.maxTenor === 0n) daysError = undefined;
-    else if (days === undefined) daysError = "Enter a whole number of days.";
-    else if (days < tenor.min || days > tenor.max) daysError = `Between ${tenor.min} and ${tenor.max} days (tenor limits).`;
-  }
+  const days = parseWholeNumber(daysText);
+  const daysError: string | undefined = keepDue
+    ? undefined
+    : dueInError(daysText, unit, ctx.config.minTenor, ctx.config.maxTenor);
   const dueDate: bigint | undefined = keepDue && app
     ? app.dueDate
     : days !== undefined && ctx.now !== undefined
-      ? dueDateFromDays(ctx.now, days)
+      ? dueDateFromDuration(ctx.now, days, unit)
       : undefined;
 
   const normRef = normalizeRef(ref);
@@ -123,8 +132,8 @@ export function WorkOrderForm(props: Props) {
   }
 
   return (
-    <div className="space-y-4" data-testid={app ? "resubmit-form" : "work-order-form"}>
-      <div className="grid gap-4 sm:grid-cols-2">
+    <div className="@container space-y-4" data-testid={app ? "resubmit-form" : "work-order-form"}>
+      <div className="grid gap-4 @md:grid-cols-2">
         <div className="grid gap-1.5">
           <Label htmlFor={ids.name}>Debtor company name</Label>
           <Input
@@ -135,7 +144,7 @@ export function WorkOrderForm(props: Props) {
             onChange={(e) => setDebtorName(e.target.value)}
             aria-describedby={`${ids.name}-hint`}
           />
-          <p id={`${ids.name}-hint`} className="text-xs text-muted-foreground">
+          <p id={`${ids.name}-hint`} className="text-[13px] leading-[18px] text-muted-foreground">
             The company that owes this work order. {byteLength(debtorName)}/{MAX_NAME_LENGTH}
           </p>
         </div>
@@ -152,7 +161,7 @@ export function WorkOrderForm(props: Props) {
             aria-invalid={walletError ? true : undefined}
             aria-describedby={`${ids.wallet}-hint`}
           />
-          <p id={`${ids.wallet}-hint`} className={cn("text-xs", walletError ? "text-red-400" : "text-muted-foreground")}>
+          <p id={`${ids.wallet}-hint`} className={cn("text-[13px] leading-[18px] [overflow-wrap:anywhere]", walletError ? "text-negative" : "text-muted-foreground")}>
             {walletError ?? (debtor ? `Checksummed: ${debtor}` : "Only this wallet can confirm, dispute and pay.")}
           </p>
         </div>
@@ -169,7 +178,7 @@ export function WorkOrderForm(props: Props) {
             onChange={(e) => setRef(normalizeRef(e.target.value))}
             aria-describedby={`${ids.ref}-hint`}
           />
-          <p id={`${ids.ref}-hint`} className="text-xs text-muted-foreground">
+          <p id={`${ids.ref}-hint`} className="text-[13px] leading-[18px] text-muted-foreground">
             1-{MAX_REF_LENGTH} characters, A-Z 0-9 - _ / . (auto-uppercased).
           </p>
         </div>
@@ -193,14 +202,15 @@ export function WorkOrderForm(props: Props) {
               type="checkbox"
               checked={keepDue}
               onChange={(e) => setKeepDue(e.target.checked)}
-              className="size-4 accent-emerald-500"
+              className="size-4 accent-primary"
             />
             Keep the current due date ({formatDate(app.dueDate, { time: true })}, chain time)
           </label>
         )}
         {!keepDue && (
           <>
-            <Label htmlFor={ids.days}>Due in (days)</Label>
+            <Label htmlFor={ids.days}>{`Due in (${unit})`}</Label>
+            <div className="flex flex-wrap items-center gap-2">
             <Input
               id={ids.days}
               type="number"
@@ -214,15 +224,30 @@ export function WorkOrderForm(props: Props) {
               aria-invalid={daysError ? true : undefined}
               aria-describedby={`${ids.days}-hint`}
             />
+            {subDay && (
+              <select
+                aria-label="Due in unit"
+                value={unit}
+                onChange={(e) => setUnitChoice(e.target.value as DueUnit)}
+                className="h-9 rounded-lg border border-input bg-card px-2 text-sm shadow-xs outline-none focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring"
+              >
+                {DUE_UNITS.map((u) => (
+                  <option key={u.value} value={u.value}>{u.label}</option>
+                ))}
+              </select>
+            )}
+            </div>
           </>
         )}
-        <p id={`${ids.days}-hint`} className={cn("text-xs", daysError ? "text-red-400" : "text-muted-foreground")}>
+        <p id={`${ids.days}-hint`} className={cn("text-[13px] leading-[18px]", daysError ? "text-negative" : "text-muted-foreground")}>
           {daysError ??
             (dueDate !== undefined
               ? `Due ${formatDate(dueDate, { time: true })} (chain time).`
               : "Loading chain time")}{" "}
           {ctx.config.maxTenor > 0n
-            ? `Tenor limits: ${tenor.min}-${tenor.max} days from now (chain time).`
+            ? subDay
+              ? `Tenor limits: ${formatDurationCompact(ctx.config.minTenor)} – ${formatDurationCompact(ctx.config.maxTenor)} from now (chain time).`
+              : `Tenor limits: ${tenor.min}-${tenor.max} days from now (chain time).`
             : "Loading tenor limits…"}
         </p>
       </div>
@@ -249,21 +274,21 @@ export function WorkOrderForm(props: Props) {
             rows={3}
             onChange={(e) => setNote(e.target.value)}
             placeholder="What changed in this revision"
-            className="w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="w-full rounded-lg border border-input bg-card px-2.5 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             aria-describedby={`${ids.note}-hint`}
           />
-          <p id={`${ids.note}-hint`} className="flex justify-between text-xs text-muted-foreground">
+          <p id={`${ids.note}-hint`} className="flex justify-between gap-3 text-[13px] leading-[18px] text-muted-foreground">
             <span>Required. {PUBLIC_NOTE_WARNING}</span>
-            <span className={noteBytes > MAX_NOTE_LENGTH ? "text-red-400" : undefined}>
+            <span className={noteBytes > MAX_NOTE_LENGTH ? "text-negative" : undefined}>
               {noteBytes}/{MAX_NOTE_LENGTH}
             </span>
           </p>
         </div>
       )}
 
-      <div className="space-y-1 rounded-lg bg-muted/40 px-3 py-2 text-xs text-muted-foreground" aria-live="polite">
+      <div className="space-y-1 rounded-lg bg-muted px-3 py-2.5 text-[13px] leading-[18px] text-muted-foreground" aria-live="polite">
         {me && (
-          <p className={exposureAfter !== undefined && exposureAfter > me.effectiveLimit ? "text-red-400" : undefined}>
+          <p className={exposureAfter !== undefined && exposureAfter > me.effectiveLimit ? "text-negative" : undefined}>
             Exposure after this order:{" "}
             <span className="tabular-nums">
               {exposureAfter !== undefined ? formatUsdc(exposureAfter) : formatUsdc(me.exposure)} of {formatUsdc(me.effectiveLimit)}

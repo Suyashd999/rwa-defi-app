@@ -12,7 +12,7 @@ import { useDeployment } from "@/hooks/use-deployment";
 import { useApproveAndSend, useTx } from "@/hooks/use-tx";
 import { formatUsdc, shortAddr } from "@/lib/format";
 
-import { ActionButton, AdminCard, KV, PreviewBox } from "./admin-ui";
+import { ActionButton, AdminCard, KV, PreviewBox, Subsection, TwoCol } from "./admin-ui";
 import { parseAddress } from "./logic";
 import type { AdminChain } from "./use-admin-chain";
 
@@ -96,67 +96,65 @@ export function TreasuryCard({ chain }: { chain: AdminChain }) {
       allowed={allowed}
       lockedReason="Requires being the MockUSDC owner (mint) or DEFAULT_ADMIN on the vault (seedReserve)."
     >
-      <div className="space-y-3">
-        <p className="text-sm font-medium">Mint USDC</p>
-        <div className="space-y-1.5">
-          <Label htmlFor="usdc-to">Recipient</Label>
-          <Input
-            id="usdc-to"
-            placeholder="0x…"
-            spellCheck={false}
-            autoComplete="off"
-            value={toText}
+      <TwoCol>
+        <Subsection title="Mint USDC" description="Mock USDC for demo wallets. MockUSDC owner only.">
+          <div className="space-y-1.5">
+            <Label htmlFor="usdc-to">Recipient</Label>
+            <Input
+              id="usdc-to"
+              placeholder="0x…"
+              spellCheck={false}
+              autoComplete="off"
+              className="font-mono"
+              value={toText}
+              disabled={!canMint}
+              onChange={(e) => setToText(e.target.value)}
+              aria-invalid={toText.trim() !== "" && !to ? true : undefined}
+            />
+            <Button type="button" size="xs" variant="secondary" disabled={!canMint || !me} onClick={() => me && setToText(me)}>
+              Use my address
+            </Button>
+          </div>
+          <TokenAmountInput
+            label="Amount"
+            value={mintText}
+            onChange={(t, p) => {
+              setMintText(t);
+              setMintAmt(p);
+            }}
+            decimals={6}
+            symbol="USDC"
             disabled={!canMint}
-            onChange={(e) => setToText(e.target.value)}
-            aria-invalid={toText.trim() !== "" && !to ? true : undefined}
           />
-          <Button type="button" size="xs" variant="secondary" disabled={!canMint || !me} onClick={() => me && setToText(me)}>
-            Use my address
-          </Button>
-        </div>
-        <TokenAmountInput
-          label="Amount"
-          value={mintText}
-          onChange={(t, p) => {
-            setMintText(t);
-            setMintAmt(p);
-          }}
-          decimals={6}
-          symbol="USDC"
-          disabled={!canMint}
-        />
-        <ActionButton onClick={mint} reason={mintReason} pending={pending}>
-          Mint USDC
-        </ActionButton>
-      </div>
+          <ActionButton onClick={mint} reason={mintReason} pending={pending}>
+            Mint USDC
+          </ActionButton>
+        </Subsection>
 
-      <div className="space-y-3 border-t border-border/60 pt-4">
-        <p className="text-sm font-medium">Seed vault reserve</p>
-        <PreviewBox>
-          <KV label="Vault cash" value={formatUsdc(chain.vault.cash)} />
-          <KV label="Protocol reserves" value={formatUsdc(chain.vault.reserves)} />
-          <KV label="Your USDC" value={formatUsdc(chain.usdcBalance)} />
-        </PreviewBox>
-        <TokenAmountInput
-          label="Amount"
-          value={seedText}
-          onChange={(t, p) => {
-            setSeedText(t);
-            setSeedAmt(p);
-          }}
-          decimals={6}
-          max={chain.usdcBalance}
-          maxLabel="USDC balance"
-          symbol="USDC"
-          disabled={!canSeed}
-        />
-        <p className="text-xs text-muted-foreground">
-          The demo starts with no reserve seeded (SPEC). Seeding adds cash the vault can lend against bad debt.
-        </p>
-        <ActionButton onClick={seed} reason={seedReason} pending={pending}>
-          Approve &amp; seed reserve
-        </ActionButton>
-      </div>
+        <Subsection title="Seed vault reserve" description="The demo starts with no reserve seeded (SPEC). Seeding adds cash the vault can lend against bad debt.">
+          <PreviewBox>
+            <KV label="Vault cash" value={formatUsdc(chain.vault.cash)} />
+            <KV label="Protocol reserves" value={formatUsdc(chain.vault.reserves)} />
+            <KV label="Your USDC" value={formatUsdc(chain.usdcBalance)} />
+          </PreviewBox>
+          <TokenAmountInput
+            label="Amount"
+            value={seedText}
+            onChange={(t, p) => {
+              setSeedText(t);
+              setSeedAmt(p);
+            }}
+            decimals={6}
+            max={chain.usdcBalance}
+            maxLabel="USDC balance"
+            symbol="USDC"
+            disabled={!canSeed}
+          />
+          <ActionButton onClick={seed} reason={seedReason} pending={pending}>
+            Approve &amp; seed reserve
+          </ActionButton>
+        </Subsection>
+      </TwoCol>
     </AdminCard>
   );
 }

@@ -1,0 +1,598 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-16T07:27:15+00:00",
+  "title": "Design System: RWA Vault",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Cool Ground",
+        "canonical": "oklch(0.985 0.003 260)",
+        "tonalRamp": [
+          "oklch(0.15 0.001 260)",
+          "oklch(0.27 0.002 260)",
+          "oklch(0.39 0.002 260)",
+          "oklch(0.51 0.003 260)",
+          "oklch(0.63 0.003 260)",
+          "oklch(0.75 0.002 260)",
+          "oklch(0.86 0.002 260)",
+          "oklch(0.95 0.001 260)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "oklch(0.21 0.02 265)",
+        "tonalRamp": [
+          "oklch(0.15 0.008 265)",
+          "oklch(0.27 0.012 265)",
+          "oklch(0.39 0.015 265)",
+          "oklch(0.51 0.019 265)",
+          "oklch(0.63 0.018 265)",
+          "oklch(0.75 0.014 265)",
+          "oklch(0.86 0.011 265)",
+          "oklch(0.95 0.008 265)"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Panel White",
+        "canonical": "oklch(1 0 0)",
+        "tonalRamp": [
+          "oklch(0.15 0.0 0)",
+          "oklch(0.27 0.0 0)",
+          "oklch(0.39 0.0 0)",
+          "oklch(0.51 0.0 0)",
+          "oklch(0.63 0.0 0)",
+          "oklch(0.75 0.0 0)",
+          "oklch(0.86 0.0 0)",
+          "oklch(0.95 0.0 0)"
+        ]
+      },
+      "well": {
+        "role": "neutral",
+        "displayName": "Well",
+        "canonical": "oklch(0.967 0.004 260)",
+        "tonalRamp": [
+          "oklch(0.15 0.002 260)",
+          "oklch(0.27 0.002 260)",
+          "oklch(0.39 0.003 260)",
+          "oklch(0.51 0.004 260)",
+          "oklch(0.63 0.004 260)",
+          "oklch(0.75 0.003 260)",
+          "oklch(0.86 0.002 260)",
+          "oklch(0.95 0.002 260)"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "oklch(0.5 0.02 262)",
+        "tonalRamp": [
+          "oklch(0.15 0.008 262)",
+          "oklch(0.27 0.012 262)",
+          "oklch(0.39 0.015 262)",
+          "oklch(0.51 0.019 262)",
+          "oklch(0.63 0.018 262)",
+          "oklch(0.75 0.014 262)",
+          "oklch(0.86 0.011 262)",
+          "oklch(0.95 0.008 262)"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "oklch(0.915 0.006 260)",
+        "tonalRamp": [
+          "oklch(0.15 0.003 260)",
+          "oklch(0.27 0.004 260)",
+          "oklch(0.39 0.005 260)",
+          "oklch(0.51 0.006 260)",
+          "oklch(0.63 0.005 260)",
+          "oklch(0.75 0.004 260)",
+          "oklch(0.86 0.003 260)",
+          "oklch(0.95 0.003 260)"
+        ]
+      },
+      "indigo": {
+        "role": "primary",
+        "displayName": "Action Indigo",
+        "canonical": "oklch(0.51 0.21 277)",
+        "tonalRamp": [
+          "oklch(0.15 0.089 277)",
+          "oklch(0.27 0.125 277)",
+          "oklch(0.39 0.161 277)",
+          "oklch(0.51 0.198 277)",
+          "oklch(0.63 0.186 277)",
+          "oklch(0.75 0.149 277)",
+          "oklch(0.86 0.116 277)",
+          "oklch(0.95 0.089 277)"
+        ]
+      },
+      "indigo-ring": {
+        "role": "primary",
+        "displayName": "Indigo Ring",
+        "canonical": "oklch(0.51 0.21 277 / 0.45)",
+        "tonalRamp": [
+          "oklch(0.15 0.089 277)",
+          "oklch(0.27 0.125 277)",
+          "oklch(0.39 0.161 277)",
+          "oklch(0.51 0.198 277)",
+          "oklch(0.63 0.186 277)",
+          "oklch(0.75 0.149 277)",
+          "oklch(0.86 0.116 277)",
+          "oklch(0.95 0.089 277)"
+        ]
+      },
+      "on-indigo": {
+        "role": "primary",
+        "displayName": "On Indigo",
+        "canonical": "oklch(1 0 0)",
+        "tonalRamp": [
+          "oklch(0.15 0.0 0)",
+          "oklch(0.27 0.0 0)",
+          "oklch(0.39 0.0 0)",
+          "oklch(0.51 0.0 0)",
+          "oklch(0.63 0.0 0)",
+          "oklch(0.75 0.0 0)",
+          "oklch(0.86 0.0 0)",
+          "oklch(0.95 0.0 0)"
+        ]
+      },
+      "destructive": {
+        "role": "state",
+        "displayName": "Destructive",
+        "canonical": "oklch(0.53 0.2 27)",
+        "tonalRamp": [
+          "oklch(0.15 0.084 27)",
+          "oklch(0.27 0.119 27)",
+          "oklch(0.39 0.154 27)",
+          "oklch(0.51 0.188 27)",
+          "oklch(0.63 0.177 27)",
+          "oklch(0.75 0.142 27)",
+          "oklch(0.86 0.11 27)",
+          "oklch(0.95 0.084 27)"
+        ]
+      },
+      "positive": {
+        "role": "state",
+        "displayName": "Positive",
+        "canonical": "oklch(0.5 0.13 155)",
+        "tonalRamp": [
+          "oklch(0.15 0.055 155)",
+          "oklch(0.27 0.077 155)",
+          "oklch(0.39 0.1 155)",
+          "oklch(0.51 0.122 155)",
+          "oklch(0.63 0.115 155)",
+          "oklch(0.75 0.092 155)",
+          "oklch(0.86 0.072 155)",
+          "oklch(0.95 0.055 155)"
+        ]
+      },
+      "positive-soft": {
+        "role": "state",
+        "displayName": "Positive Soft",
+        "canonical": "oklch(0.97 0.03 155)",
+        "tonalRamp": [
+          "oklch(0.15 0.013 155)",
+          "oklch(0.27 0.018 155)",
+          "oklch(0.39 0.023 155)",
+          "oklch(0.51 0.028 155)",
+          "oklch(0.63 0.027 155)",
+          "oklch(0.75 0.021 155)",
+          "oklch(0.86 0.017 155)",
+          "oklch(0.95 0.013 155)"
+        ]
+      },
+      "positive-border": {
+        "role": "state",
+        "displayName": "Positive Border",
+        "canonical": "oklch(0.88 0.07 155)",
+        "tonalRamp": [
+          "oklch(0.15 0.03 155)",
+          "oklch(0.27 0.042 155)",
+          "oklch(0.39 0.054 155)",
+          "oklch(0.51 0.066 155)",
+          "oklch(0.63 0.062 155)",
+          "oklch(0.75 0.05 155)",
+          "oklch(0.86 0.039 155)",
+          "oklch(0.95 0.03 155)"
+        ]
+      },
+      "caution": {
+        "role": "state",
+        "displayName": "Caution",
+        "canonical": "oklch(0.53 0.13 60)",
+        "tonalRamp": [
+          "oklch(0.15 0.055 60)",
+          "oklch(0.27 0.077 60)",
+          "oklch(0.39 0.1 60)",
+          "oklch(0.51 0.122 60)",
+          "oklch(0.63 0.115 60)",
+          "oklch(0.75 0.092 60)",
+          "oklch(0.86 0.072 60)",
+          "oklch(0.95 0.055 60)"
+        ]
+      },
+      "caution-soft": {
+        "role": "state",
+        "displayName": "Caution Soft",
+        "canonical": "oklch(0.98 0.04 85)",
+        "tonalRamp": [
+          "oklch(0.15 0.017 85)",
+          "oklch(0.27 0.024 85)",
+          "oklch(0.39 0.031 85)",
+          "oklch(0.51 0.038 85)",
+          "oklch(0.63 0.035 85)",
+          "oklch(0.75 0.028 85)",
+          "oklch(0.86 0.022 85)",
+          "oklch(0.95 0.017 85)"
+        ]
+      },
+      "caution-border": {
+        "role": "state",
+        "displayName": "Caution Border",
+        "canonical": "oklch(0.89 0.09 80)",
+        "tonalRamp": [
+          "oklch(0.15 0.038 80)",
+          "oklch(0.27 0.054 80)",
+          "oklch(0.39 0.069 80)",
+          "oklch(0.51 0.085 80)",
+          "oklch(0.63 0.08 80)",
+          "oklch(0.75 0.064 80)",
+          "oklch(0.86 0.05 80)",
+          "oklch(0.95 0.038 80)"
+        ]
+      },
+      "negative": {
+        "role": "state",
+        "displayName": "Negative",
+        "canonical": "oklch(0.52 0.19 27)",
+        "tonalRamp": [
+          "oklch(0.15 0.08 27)",
+          "oklch(0.27 0.113 27)",
+          "oklch(0.39 0.146 27)",
+          "oklch(0.51 0.179 27)",
+          "oklch(0.63 0.168 27)",
+          "oklch(0.75 0.135 27)",
+          "oklch(0.86 0.105 27)",
+          "oklch(0.95 0.08 27)"
+        ]
+      },
+      "negative-soft": {
+        "role": "state",
+        "displayName": "Negative Soft",
+        "canonical": "oklch(0.97 0.02 25)",
+        "tonalRamp": [
+          "oklch(0.15 0.008 25)",
+          "oklch(0.27 0.012 25)",
+          "oklch(0.39 0.015 25)",
+          "oklch(0.51 0.019 25)",
+          "oklch(0.63 0.018 25)",
+          "oklch(0.75 0.014 25)",
+          "oklch(0.86 0.011 25)",
+          "oklch(0.95 0.008 25)"
+        ]
+      },
+      "negative-border": {
+        "role": "state",
+        "displayName": "Negative Border",
+        "canonical": "oklch(0.89 0.06 25)",
+        "tonalRamp": [
+          "oklch(0.15 0.025 25)",
+          "oklch(0.27 0.036 25)",
+          "oklch(0.39 0.046 25)",
+          "oklch(0.51 0.057 25)",
+          "oklch(0.63 0.053 25)",
+          "oklch(0.75 0.043 25)",
+          "oklch(0.86 0.033 25)",
+          "oklch(0.95 0.025 25)"
+        ]
+      },
+      "info": {
+        "role": "state",
+        "displayName": "Info",
+        "canonical": "oklch(0.5 0.15 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.063 255)",
+          "oklch(0.27 0.089 255)",
+          "oklch(0.39 0.115 255)",
+          "oklch(0.51 0.141 255)",
+          "oklch(0.63 0.133 255)",
+          "oklch(0.75 0.107 255)",
+          "oklch(0.86 0.083 255)",
+          "oklch(0.95 0.063 255)"
+        ]
+      },
+      "info-soft": {
+        "role": "state",
+        "displayName": "Info Soft",
+        "canonical": "oklch(0.97 0.02 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.008 255)",
+          "oklch(0.27 0.012 255)",
+          "oklch(0.39 0.015 255)",
+          "oklch(0.51 0.019 255)",
+          "oklch(0.63 0.018 255)",
+          "oklch(0.75 0.014 255)",
+          "oklch(0.86 0.011 255)",
+          "oklch(0.95 0.008 255)"
+        ]
+      },
+      "info-border": {
+        "role": "state",
+        "displayName": "Info Border",
+        "canonical": "oklch(0.89 0.05 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.021 255)",
+          "oklch(0.27 0.03 255)",
+          "oklch(0.39 0.038 255)",
+          "oklch(0.51 0.047 255)",
+          "oklch(0.63 0.044 255)",
+          "oklch(0.75 0.036 255)",
+          "oklch(0.86 0.028 255)",
+          "oklch(0.95 0.021 255)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "hero-figure": {
+        "displayName": "Hero figure",
+        "purpose": "At most one per page, lg and up only: the Portfolio net-worth tile."
+      },
+      "page-title": {
+        "displayName": "Page title",
+        "purpose": "The single h1 in the shared page header."
+      },
+      "stat-value": {
+        "displayName": "Stat value",
+        "purpose": "The number in a stat tile; a state tone colours only this value."
+      },
+      "detail-title": {
+        "displayName": "Detail title",
+        "purpose": "Heading of a focused detail panel and admin section headings."
+      },
+      "section-title": {
+        "displayName": "Section title",
+        "purpose": "Panel titles and section h2s; 15px in compact panels."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Text, table cells, buttons (500), inputs."
+      },
+      "small": {
+        "displayName": "Small",
+        "purpose": "Panel descriptions, stat sub-lines, helper text, disabled reasons, tooltips."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels, stat-tile labels, table headers, chips; sentence case, Muted Ink."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Wallet addresses, hashes and work-order references only."
+      }
+    },
+    "shadows": [
+      {
+        "name": "xs",
+        "value": "0 1px 2px rgb(16 24 40 / 0.04)",
+        "purpose": "Resting panels, stat tiles, inputs, select triggers, outline and destructive buttons, the active segmented tab."
+      },
+      {
+        "name": "md",
+        "value": "0 4px 12px -2px rgb(16 24 40 / 0.1)",
+        "purpose": "Tooltips."
+      },
+      {
+        "name": "lg",
+        "value": "0 12px 32px -8px rgb(16 24 40 / 0.18)",
+        "purpose": "Floating layers only: dialogs, select menus, the mobile nav panel, toasts."
+      },
+      {
+        "name": "sticky-edge",
+        "value": "-8px 0 8px -8px rgb(16 24 40 / 0.12)",
+        "purpose": "Leftward edge of a table column pinned to the right (Market order book Buy column)."
+      },
+      {
+        "name": "dialog-overlay",
+        "value": "rgb(15 23 42 / 0.4)",
+        "purpose": "Dialog backdrop fill; no blur."
+      }
+    ],
+    "motion": [
+      {
+        "name": "color-transition",
+        "value": "150ms ease-out",
+        "purpose": "Colour, background and border transitions on buttons, inputs, tabs, nav and table rows."
+      },
+      {
+        "name": "overlay-enter-exit",
+        "value": "150ms fade + zoom 95%",
+        "purpose": "Dialogs, select menus and tooltips open and close."
+      },
+      {
+        "name": "progress-fill",
+        "value": "width 200ms ease-out",
+        "purpose": "Progress and health-factor track fills."
+      },
+      {
+        "name": "press",
+        "value": "translateY(1px)",
+        "purpose": "Button :active press-down."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0.01ms",
+        "purpose": "prefers-reduced-motion collapses all animation and transition durations."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The page's one primary action; indigo fill, white text.",
+      "html": "<button class=\"ds-btn-primary\">Buy tokens</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 14px;border-radius:8px;border:1px solid transparent;font:500 14px/20px Geist, ui-sans-serif, system-ui, sans-serif;cursor:pointer;transition:background-color 150ms ease-out,color 150ms ease-out,border-color 150ms ease-out;background:var(--primary, oklch(0.51 0.21 277));color:#fff;} .ds-btn-primary:hover{background:color-mix(in oklch,var(--primary, oklch(0.51 0.21 277)),black 12%);} .ds-btn-primary:focus-visible{outline:none;box-shadow:0 0 0 2px var(--background, oklch(0.985 0.003 260)),0 0 0 4px var(--primary, oklch(0.51 0.21 277));} .ds-btn-primary:active{transform:translateY(1px);}"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "The most used variant: secondary actions on white with a hairline.",
+      "html": "<button class=\"ds-btn-outline\">View details</button>",
+      "css": ".ds-btn-outline{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 14px;border-radius:8px;border:1px solid transparent;font:500 14px/20px Geist, ui-sans-serif, system-ui, sans-serif;cursor:pointer;transition:background-color 150ms ease-out,color 150ms ease-out,border-color 150ms ease-out;background:var(--card, oklch(1 0 0));color:var(--foreground, oklch(0.21 0.02 265));border-color:var(--border, oklch(0.915 0.006 260));box-shadow:0 1px 2px rgb(16 24 40 / 0.04);} .ds-btn-outline:hover{background:var(--muted, oklch(0.967 0.004 260));} .ds-btn-outline:focus-visible{outline:none;box-shadow:0 0 0 2px var(--background, oklch(0.985 0.003 260)),0 0 0 4px var(--primary, oklch(0.51 0.21 277));} .ds-btn-outline:active{transform:translateY(1px);}"
+    },
+    {
+      "name": "Destructive Button",
+      "kind": "button",
+      "refersTo": "button-destructive",
+      "description": "Destructive actions: quiet at rest, solid red on hover or focus.",
+      "html": "<button class=\"ds-btn-destructive\">Reject</button>",
+      "css": ".ds-btn-destructive{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 14px;border-radius:8px;border:1px solid transparent;font:500 14px/20px Geist, ui-sans-serif, system-ui, sans-serif;cursor:pointer;transition:background-color 150ms ease-out,color 150ms ease-out,border-color 150ms ease-out;background:var(--card, oklch(1 0 0));color:var(--destructive, oklch(0.53 0.2 27));border-color:var(--negative-border, oklch(0.89 0.06 25));box-shadow:0 1px 2px rgb(16 24 40 / 0.04);} .ds-btn-destructive:hover,.ds-btn-destructive:focus-visible{background:var(--destructive, oklch(0.53 0.2 27));border-color:var(--destructive, oklch(0.53 0.2 27));color:#fff;} .ds-btn-destructive:focus-visible{outline:none;box-shadow:0 0 0 2px var(--background, oklch(0.985 0.003 260)),0 0 0 4px var(--destructive, oklch(0.53 0.2 27));} .ds-btn-destructive:active{transform:translateY(1px);}"
+    },
+    {
+      "name": "Disabled Button with reason",
+      "kind": "button",
+      "refersTo": "button-disabled",
+      "description": "A guarded action that is blocked: dashed outline, muted text, the reason directly beneath.",
+      "html": "<div class=\"ds-guarded\"><button class=\"ds-btn-disabled\" disabled>Borrow</button><p class=\"ds-reason\">Complete KYC to borrow.</p></div>",
+      "css": ".ds-guarded{display:inline-flex;flex-direction:column;align-items:flex-start;gap:4px;} .ds-btn-disabled{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 14px;border-radius:8px;border:1px solid transparent;font:500 14px/20px Geist, ui-sans-serif, system-ui, sans-serif;cursor:pointer;transition:background-color 150ms ease-out,color 150ms ease-out,border-color 150ms ease-out;background:transparent;color:var(--muted-foreground, oklch(0.5 0.02 262));border:1px dashed var(--border, oklch(0.915 0.006 260));box-shadow:none;pointer-events:none;} .ds-reason{margin:0;font:400 13px/18px Geist, ui-sans-serif, system-ui, sans-serif;color:var(--muted-foreground, oklch(0.5 0.02 262));}"
+    },
+    {
+      "name": "State Chips",
+      "kind": "chip",
+      "refersTo": "chip-positive",
+      "description": "Status as soft tint, state text, 1px state border and a word.",
+      "html": "<span class=\"ds-chip ds-chip-positive\">Healthy</span> <span class=\"ds-chip ds-chip-caution\">At risk</span> <span class=\"ds-chip ds-chip-negative\">Liquidatable soon</span> <span class=\"ds-chip ds-chip-neutral\">Draft</span>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:6px;border:1px solid transparent;font:500 12px/16px Geist, ui-sans-serif, system-ui, sans-serif;white-space:nowrap;} .ds-chip-positive{background:var(--positive-soft, oklch(0.97 0.03 155));color:var(--positive, oklch(0.5 0.13 155));border-color:var(--positive-border, oklch(0.88 0.07 155));} .ds-chip-caution{background:var(--caution-soft, oklch(0.98 0.04 85));color:var(--caution, oklch(0.53 0.13 60));border-color:var(--caution-border, oklch(0.89 0.09 80));} .ds-chip-negative{background:var(--negative-soft, oklch(0.97 0.02 25));color:var(--negative, oklch(0.52 0.19 27));border-color:var(--negative-border, oklch(0.89 0.06 25));} .ds-chip-neutral{background:var(--muted, oklch(0.967 0.004 260));color:var(--muted-foreground, oklch(0.5 0.02 262));}"
+    },
+    {
+      "name": "Stat Tile",
+      "kind": "card",
+      "refersTo": "stat-tile",
+      "description": "Label above a 24px tabular value with an optional sub-line; tone colours only the value.",
+      "html": "<div class=\"ds-stat\"><p class=\"ds-stat-label\">Borrowed</p><p class=\"ds-stat-value\">$1,240.00</p><div class=\"ds-stat-sub\">of $5,000 cap</div></div>",
+      "css": ".ds-stat{background:var(--card, oklch(1 0 0));border:1px solid var(--border, oklch(0.915 0.006 260));border-radius:10px;box-shadow:0 1px 2px rgb(16 24 40 / 0.04);padding:16px 20px;font-family:Geist, ui-sans-serif, system-ui, sans-serif;color:var(--foreground, oklch(0.21 0.02 265));} .ds-stat-label{margin:0 0 4px;font:500 12px/16px Geist, ui-sans-serif, system-ui, sans-serif;color:var(--muted-foreground, oklch(0.5 0.02 262));} .ds-stat-value{margin:0 0 4px;font:600 24px/32px Geist, ui-sans-serif, system-ui, sans-serif;font-variant-numeric:tabular-nums;} .ds-stat-sub{font:400 13px/18px Geist, ui-sans-serif, system-ui, sans-serif;color:var(--muted-foreground, oklch(0.5 0.02 262));}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "36px white field with hairline; indigo border and 3px halo on focus.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-label\">Amount</span><input class=\"ds-input\" placeholder=\"0.00\"></label>",
+      "css": ".ds-field{display:flex;flex-direction:column;gap:6px;} .ds-label{font:500 12px/16px Geist, ui-sans-serif, system-ui, sans-serif;color:var(--muted-foreground, oklch(0.5 0.02 262));} .ds-input{height:36px;padding:4px 12px;border-radius:8px;border:1px solid var(--border, oklch(0.915 0.006 260));background:var(--card, oklch(1 0 0));color:var(--foreground, oklch(0.21 0.02 265));box-shadow:0 1px 2px rgb(16 24 40 / 0.04);font:400 14px/20px Geist, ui-sans-serif, system-ui, sans-serif;outline:none;transition:border-color 150ms ease-out;} .ds-input::placeholder{color:var(--muted-foreground, oklch(0.5 0.02 262));} .ds-input:hover{border-color:color-mix(in oklch,var(--border, oklch(0.915 0.006 260)),var(--foreground, oklch(0.21 0.02 265)) 18%);} .ds-input:focus-visible{border-color:var(--primary, oklch(0.51 0.21 277));box-shadow:0 0 0 3px var(--ring, oklch(0.51 0.21 277 / 0.45));}"
+    },
+    {
+      "name": "Primary Navigation",
+      "kind": "nav",
+      "refersTo": "nav-tab-active",
+      "description": "Header tabs at md and up: muted tabs with a hover pill, the active tab in ink with a 2px indigo underline.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Primary\"><a class=\"ds-tab\" href=\"#\" aria-current=\"page\"><span>Portfolio</span></a><a class=\"ds-tab\" href=\"#\"><span>Market</span></a><a class=\"ds-tab\" href=\"#\"><span>Vault</span></a></nav>",
+      "css": ".ds-nav{display:flex;align-items:stretch;height:56px;background:var(--card, oklch(1 0 0));border-bottom:1px solid var(--border, oklch(0.915 0.006 260));padding:0 16px;font-family:Geist, ui-sans-serif, system-ui, sans-serif;} .ds-tab{position:relative;display:flex;align-items:center;padding:0 4px;font:500 14px/20px Geist, ui-sans-serif, system-ui, sans-serif;color:var(--muted-foreground, oklch(0.5 0.02 262));text-decoration:none;transition:color 150ms ease-out;} .ds-tab span{padding:6px 10px;border-radius:6px;transition:background-color 150ms ease-out;} .ds-tab:hover{color:var(--foreground, oklch(0.21 0.02 265));} .ds-tab:not([aria-current]):hover span{background:var(--muted, oklch(0.967 0.004 260));} .ds-tab[aria-current=page]{color:var(--foreground, oklch(0.21 0.02 265));} .ds-tab[aria-current=page]::after{content:'';position:absolute;left:4px;right:4px;bottom:0;height:2px;border-radius:9999px;background:var(--primary, oklch(0.51 0.21 277));} .ds-tab:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--primary, oklch(0.51 0.21 277));}"
+    },
+    {
+      "name": "Health Factor Gauge",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Signature: HF value coloured by level, caption chip, 6px state-coloured track (full scale HF 2.0).",
+      "html": "<div class=\"ds-hf\"><div class=\"ds-hf-row\"><span class=\"ds-hf-value\">1.32</span><span class=\"ds-hf-chip\">At risk</span></div><div class=\"ds-hf-track\"><div class=\"ds-hf-fill\" style=\"width:66%\"></div></div></div>",
+      "css": ".ds-hf{display:flex;flex-direction:column;gap:8px;width:280px;font-family:Geist, ui-sans-serif, system-ui, sans-serif;} .ds-hf-row{display:flex;align-items:center;justify-content:space-between;gap:8px;} .ds-hf-value{font:600 16px/24px Geist, ui-sans-serif, system-ui, sans-serif;font-variant-numeric:tabular-nums;color:var(--caution, oklch(0.53 0.13 60));} .ds-hf-chip{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;border:1px solid var(--caution-border, oklch(0.89 0.09 80));background:var(--caution-soft, oklch(0.98 0.04 85));color:var(--caution, oklch(0.53 0.13 60));font:500 12px/16px Geist, ui-sans-serif, system-ui, sans-serif;} .ds-hf-track{height:6px;border-radius:9999px;background:var(--muted, oklch(0.967 0.004 260));overflow:hidden;} .ds-hf-fill{height:100%;border-radius:9999px;background:var(--caution, oklch(0.53 0.13 60));transition:width 200ms ease-out;}"
+    },
+    {
+      "name": "Address Label",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Short mono address on a Well chip, persona name, ghost copy button.",
+      "html": "<span class=\"ds-addr\"><code class=\"ds-addr-code\" title=\"0x70997970C51812dc3A010C7d01b50e0d17dc79C8\">0x7099…79C8</code><span class=\"ds-addr-persona\">Investor</span><button class=\"ds-addr-copy\" aria-label=\"Copy address\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"8\" y=\"8\" width=\"14\" height=\"14\" rx=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/></svg></button></span>",
+      "css": ".ds-addr{display:inline-flex;align-items:center;gap:4px;font-family:Geist, ui-sans-serif, system-ui, sans-serif;} .ds-addr-code{padding:2px 6px;border-radius:6px;background:var(--muted, oklch(0.967 0.004 260));font:400 12px/16px 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;color:var(--foreground, oklch(0.21 0.02 265));white-space:nowrap;} .ds-addr-persona{font:400 12px/16px Geist, ui-sans-serif, system-ui, sans-serif;color:var(--muted-foreground, oklch(0.5 0.02 262));} .ds-addr-copy{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:6px;border:1px solid transparent;background:transparent;color:var(--foreground, oklch(0.21 0.02 265));cursor:pointer;transition:background-color 150ms ease-out;} .ds-addr-copy:hover{background:var(--muted, oklch(0.967 0.004 260));} .ds-addr-copy:focus-visible{outline:none;box-shadow:0 0 0 2px var(--background, oklch(0.985 0.003 260)),0 0 0 4px var(--primary, oklch(0.51 0.21 277));} .ds-addr-copy:active{transform:translateY(1px);}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Ranked Desk",
+    "overview": "RWA Vault is the category standard for a lending and trading app, executed at Linear's level of craft: a calm, light product surface where every page ranks one job above everything else. A visitor, often watching a projector in a lit room, reads which wallet and role is acting, then the page's one job and its key numbers, then the detail tables. Nothing competes for attention that does not earn it: the ground is a cool near-white, panels are white with one hairline, ink is near-black, and a single indigo marks what you can do next.\n\nColour is a language, not decoration. Indigo is reserved for the primary action, the current tab and keyboard focus. Green, amber, red and blue appear only as states, always as a soft tint with readable text and a word that names the state. Numbers are set in tabular figures so columns of money line up and health factors read at a glance. A blocked action never just greys out: it turns into a dashed outline and says why, directly beneath it.\n\nThis world replaced the earlier dark shadcn look, a wall of equal-weight dark cards, and it refuses that look's habits: no dark theme, no neon, glow, glass or gradients, no uppercase tracked micro-labels, no panels nested in panels.",
+    "keyCharacteristics": [
+      "Light only: cool near-white ground, white hairline panels, near-black ink.",
+      "One accent (indigo) for action, current location and focus; four state hues for meaning only.",
+      "Geist Sans throughout, tabular figures for every amount; Geist Mono only for addresses, hashes and references.",
+      "Page header, at most four stat tiles, then the primary work area, then secondary sections.",
+      "Disabled is explained: dashed outline plus an inline 13px reason.",
+      "Hairline-soft elevation for panels; one clear overlay shadow for dialogs, menus and toasts."
+    ],
+    "rules": [
+      {
+        "name": "The One Accent Rule",
+        "body": "Indigo means \"act here\" or \"you are here\" and nothing else. If indigo appears on something that is neither an action, the current location nor focus, it is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tint Plus Word Rule",
+        "body": "A state is always a soft tint, a readable state-coloured text and a word that names it. Colour alone never carries status, and the raw Tailwind palette (emerald, amber, red, sky and so on) never appears in components.",
+        "section": "colors"
+      },
+      {
+        "name": "The Sentence Case Label Rule",
+        "body": "Labels are 12px medium sentence case in Muted Ink. No uppercase, no letter-spaced micro-labels, no eyebrow kickers above headings.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Figures Rule",
+        "body": "If it is a number someone will compare, it is set in tabular figures.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Overlay Shadow Rule",
+        "body": "Anything that floats above the page (dialog, menu, mobile nav, toast) takes `shadow-lg`; nothing resting on the page does. No glow, no glass, no coloured halos.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Flat Panel Rule",
+        "body": "Panels never nest inside panels. Grouping inside a panel uses a Well (8px radius, Well fill, 12–16px padding) or a hairline divider. No one-sided coloured borders.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** keep the page order: page header, up to four stat tiles, the primary work area, then secondary sections, with 32px between sections.",
+      "**Do** reserve Action Indigo (oklch(0.51 0.21 277)) for primary actions, the current tab and focus.",
+      "**Do** show state as soft tint, state text and a 1px state border, with a word that names the state.",
+      "**Do** set every amount, price, percentage and numeric column in tabular figures.",
+      "**Do** explain every disabled action with a 13px Muted Ink reason directly under it, alongside the dashed disabled button.",
+      "**Do** keep keyboard focus visible: a solid 2px indigo outline or ring with a 2px offset (inputs: indigo border plus a 3px 45% indigo halo).",
+      "**Do** put tables inside a panel in an `overflow-x-auto` container with `nowrap` cells, so phones scroll the table and never the page.",
+      "**Do** use 10px radius for panels, 8px for buttons and inputs, 6px for chips, 12px for dialogs.",
+      "**Do** keep transitions to 150ms ease-out on colour, background and opacity, and honour `prefers-reduced-motion`.",
+      "**Do** use lucide-react for every icon."
+    ],
+    "donts": [
+      "**Don't** ship a dark theme or any `dark:` styles; the app is light only.",
+      "**Don't** use raw Tailwind palette colours (emerald, amber, red, sky and so on) in components; use the state tokens.",
+      "**Don't** use gradients, glow, glass, backdrop blur or coloured shadows.",
+      "**Don't** use uppercase or letter-spaced micro-labels or eyebrow kickers above headings.",
+      "**Don't** nest panels inside panels or use one-sided coloured border accents.",
+      "**Don't** put more than four stat tiles in a row.",
+      "**Don't** give resting elements the overlay shadow; `shadow-lg` is for floating layers only.",
+      "**Don't** use Geist Mono for anything but addresses, hashes and references.",
+      "**Don't** use emoji as icons."
+    ]
+  }
+}

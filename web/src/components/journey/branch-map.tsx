@@ -15,7 +15,7 @@ import { allTransitions, recoveryHint, type GuardCtx, type Transition } from "@/
 import { ACTOR_LABELS } from "./journey-logic";
 
 /** What a terminal state means for the participants (no on-chain transitions remain). */
-const TERMINAL_NOTES: Partial<Record<Application["state"], string>> = {
+export const TERMINAL_NOTES: Partial<Record<Application["state"], string>> = {
   Rejected: "Rejected by the validator. The document and reference are free again; a new application shows this one in its history.",
   Withdrawn: "Withdrawn by the issuer. The document and reference are free again.",
   Cancelled: "Cancelled by the platform admin. Exposure and locks were released.",
@@ -59,7 +59,7 @@ export function BranchMap({ app, ctx }: { app: Application; ctx: GuardCtx }) {
   };
 
   return (
-    <Card data-testid="branch-map">
+    <Card id="branch-map" data-testid="branch-map" className="scroll-mt-24">
       <CardHeader>
         <CardTitle>Branch map</CardTitle>
         <CardDescription>
@@ -67,9 +67,9 @@ export function BranchMap({ app, ctx }: { app: Application; ctx: GuardCtx }) {
           connected wallet can. Open the linked page with the right wallet to steer the journey.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-4">
         {hint && (
-          <p className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-2 text-xs text-amber-400">
+          <p className="flex items-start gap-2 rounded-lg border border-caution-border bg-caution-soft px-3 py-2 text-[13px] leading-[18px] text-caution">
             <Info className="mt-px size-3.5 shrink-0" aria-hidden /> {hint}
           </p>
         )}
@@ -78,15 +78,15 @@ export function BranchMap({ app, ctx }: { app: Application; ctx: GuardCtx }) {
             Final state: no further transitions. {TERMINAL_NOTES[app.state] ?? ""}
           </p>
         ) : (
-          <ul className="divide-y divide-border/60">
+          <ul className="divide-y border-y">
             {transitions.map((t) => {
               const who = holdersOf(t);
               const run = runHere(t);
               return (
-                <li key={`${t.actor}-${t.action}`} className="grid gap-2 py-2.5 sm:grid-cols-[minmax(0,1fr)_auto]" data-testid={`branch-${t.action}`}>
+                <li key={`${t.actor}-${t.action}`} className="grid gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-4" data-testid={`branch-${t.action}`}>
                   <div className="min-w-0 space-y-1">
                     <p className="text-sm font-medium">{t.label}</p>
-                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                    <div className="flex flex-wrap items-center gap-1.5 text-[13px] leading-[18px] text-muted-foreground">
                       <span>{ACTOR_LABELS[t.actor]}</span>
                       {t.actor === "operator" && app.token && <span>on {tokenSymbolOf(app.id)}</span>}
                       {who.map((a) => (
@@ -95,14 +95,14 @@ export function BranchMap({ app, ctx }: { app: Application; ctx: GuardCtx }) {
                       {t.actor === "validator" && !t.actorAddress && who.length === 0 && <span>(any validator)</span>}
                     </div>
                     {t.guard.ok ? (
-                      <p className="flex items-center gap-1 text-xs text-emerald-400">
+                      <p className="flex items-center gap-1 text-[13px] leading-[18px] text-positive">
                         <Check className="size-3.5" aria-hidden /> You can do this now
                       </p>
                     ) : (
-                      <p className="text-xs text-muted-foreground">You cannot: {t.guard.reason}</p>
+                      <p className="text-[13px] leading-[18px] text-muted-foreground">You cannot: {t.guard.reason}</p>
                     )}
                   </div>
-                  <div className="flex items-start">
+                  <div className="flex items-start sm:justify-end [&>*]:w-full sm:[&>*]:w-auto">
                     {run ? (
                       <GuardedButton guard={t.guard} isPending={actions.isPending} size="sm" onClick={run} showReason={false}>
                         {t.label}

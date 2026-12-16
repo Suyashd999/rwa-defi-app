@@ -125,6 +125,19 @@ export function formatDuration(seconds: bigint | number): string {
   return `${s}s`;
 }
 
+/** Compact duration for limits: "10m", "1m", "365d", "1d 1h", "1h 1m". Drops zero parts, keeps at most two. Non-positive -> "0s". */
+export function formatDurationCompact(seconds: bigint | number): string {
+  let s = Math.max(0, Math.trunc(Number(seconds)));
+  if (s === 0) return "0s";
+  const parts: string[] = [];
+  for (const [size, unit] of [[86_400, "d"], [3_600, "h"], [60, "m"], [1, "s"]] as const) {
+    const n = Math.floor(s / size);
+    s -= n * size;
+    if (n > 0) parts.push(`${n}${unit}`);
+  }
+  return parts.slice(0, 2).join(" ");
+}
+
 /**
  * Parse a user-typed decimal string into fixed-point units.
  * Accepts "1234", "1,234.5", "$12.50", ".5", "5." ; rejects empty, negatives, exponents,

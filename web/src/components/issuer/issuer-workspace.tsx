@@ -3,36 +3,42 @@
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { PauseCircle } from "lucide-react";
+import { CircleCheck, FilePlus2, Info, MessageSquareWarning, PauseCircle, TriangleAlert } from "lucide-react";
 import { useAccount } from "wagmi";
 
 import { ConnectGate } from "@/components/connect-gate";
-import { EmptyState, NotDeployedNotice } from "@/components/onboarding-shared";
+import { EmptyState, IssuerStatusBadge, NotDeployedNotice } from "@/components/onboarding-shared";
+import { PageHeader } from "@/components/page-header";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ExpandableTable } from "@/components/ui/expandable-table";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TableCell, TableHead } from "@/components/ui/table";
 import { useApplications, useBaseGuardCtx, useGuardCtxMap, useOnboardingAddresses } from "@/hooks/use-onboarding";
 import { useSellerListings } from "@/hooks/use-market-actions";
 import { displayStage, type Application, type DisplayStage } from "@/lib/onboarding";
 import type { GuardCtx } from "@/lib/onboarding-guards";
 import { cn } from "@/lib/utils";
 
-import { ApplicationCard } from "./application-card";
+import { APPLICATION_COLUMNS, ApplicationRow } from "./application-card";
 import { IssuerProfileCard } from "./issuer-profile-card";
 import { MyTokens } from "./my-tokens";
 import { WorkOrderForm, type WorkOrderPrefill } from "./work-order-form";
 
+/** Tables sit flush in a panel; the first and last cell align with the panel padding. */
+const TABLE_EDGE =
+  "px-0 [&_td:first-child]:pl-(--card-spacing) [&_td:last-child]:pr-(--card-spacing) [&_th:first-child]:pl-(--card-spacing) [&_th:last-child]:pr-(--card-spacing)";
+
 /** /issuer: issuer profile, new work order, my applications, my tokens (ONBOARDING-SPEC 6.3). */
 export function IssuerWorkspace() {
   return (
-    <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Issuer</h1>
-        <p className="text-sm text-muted-foreground">
-          Turn a work order another company owes you into tokens: submit it, get it confirmed by the debtor and approved
-          by the Platform validation desk, tokenize, then sell part of it on the marketplace.
-        </p>
-      </header>
+    <div className="space-y-8">
+      <PageHeader
+        title="Issuer"
+        description="Submit work orders owed to you, tokenize the approved ones and sell them on the marketplace."
+        actions={<IssuerHeaderStatus />}
+      />
       <ConnectGate message="Connect your company wallet to apply as an issuer and submit work orders.">
         <Suspense fallback={<Skeleton className="h-40 w-full" />}>
           <IssuerContent />
@@ -40,6 +46,19 @@ export function IssuerWorkspace() {
       </ConnectGate>
     </div>
   );
+}
+
+/** Issuer status chip in the page header (the only `issuer-status` element on the page). */
+function IssuerHeaderStatus() {
+  const { isConnected } = useAccount();
+  if (!isConnected) return null;
+  return <IssuerHeaderStatusChip />;
+}
+
+function IssuerHeaderStatusChip() {
+  const ctx = useBaseGuardCtx();
+  if (!ctx.isDeployed || (ctx.loading && !ctx.me)) return null;
+  return <IssuerStatusBadge status={ctx.me?.status ?? "None"} />;
 }
 
 function IssuerContent() {
@@ -68,57 +87,131 @@ function IssuerContent() {
     requestAnimationFrame(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
   }
 
+  const showForm = status === "Approved" || status === "Suspended";
+  const showApplications = status !== "None";
+
   return (
-    <div className="space-y-6">
-      {ctx.paused && (
-        <p role="alert" className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-300">
-          <PauseCircle className="size-4 shrink-0" aria-hidden />
-          Onboarding is paused by the platform admin. Submitting, resubmitting and tokenizing are blocked; withdrawing
-          still works.
-        </p>
-      )}
+    <div className="space-y-8">
+      <NextStep status={status} paused={ctx.paused} apps={mine} isLoading={isLoading} />
 
-      <IssuerProfileCard ctx={ctx} />
+      <div
+        className={cn(
+          "grid items-start gap-8",
+          showApplications && "lg:grid-cols-[minmax(0,1fr)_minmax(22rem,26rem)]",
+        )}
+      >
+        {showApplications && (
+          <ApplicationsSection
+            apps={mine}
+            ctxById={ctxById}
+            isLoading={isLoading}
+            error={error}
+            selectedId={selectedId}
+            onSubmitAgain={submitAgain}
+          />
+        )}
 
-      {status === "Approved" || status === "Suspended" ? (
-        <div ref={formRef} className="scroll-mt-20">
-          <Card>
-            <CardHeader>
-              <CardTitle>New work order</CardTitle>
-              <CardDescription>
-                Submit a work order owed to you. The debtor confirms the exact terms, then the validation desk reviews
-                it. Due dates are measured in chain time.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <WorkOrderForm key={prefill?.key ?? 0} mode="new" ctx={ctx} prefill={prefill?.value} />
-            </CardContent>
-          </Card>
+        <div className={cn("space-y-6", !showApplications && "max-w-2xl")}>
+          <IssuerProfileCard ctx={ctx} />
+          {showForm ? (
+            <div ref={formRef} className="scroll-mt-20">
+              <Card>
+                <CardHeader>
+                  <CardTitle>New work order</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <WorkOrderForm key={prefill?.key ?? 0} mode="new" ctx={ctx} prefill={prefill?.value} />
+                </CardContent>
+              </Card>
+            </div>
+          ) : null}
         </div>
-      ) : null}
-
-      {status !== "None" && (
-        <ApplicationsSection
-          apps={mine}
-          ctxById={ctxById}
-          isLoading={isLoading}
-          error={error}
-          selectedId={selectedId}
-          onSubmitAgain={submitAgain}
-        />
-      )}
+      </div>
 
       {status !== "None" && listingsError && (
-        <p className="text-sm text-red-400" role="alert">
+        <p className="text-sm text-negative" role="alert">
           Could not load your marketplace listings: {listingsError.message.split("\n")[0]}
         </p>
       )}
 
       {status !== "None" && (
-        <MyTokens apps={tokenApps} ctxById={ctxById} listings={listings} listingsLoading={listingsLoading} />
+        <MyTokens apps={tokenApps} ctxById={ctxById} listings={listings} listingsLoading={listingsLoading} selectedId={selectedId} />
       )}
     </div>
   );
+}
+
+/** The one next-step callout: what the issuer should do now, from the issuer status and the applications already loaded. */
+function NextStep({
+  status, paused, apps, isLoading,
+}: { status: string; paused: boolean; apps: Application[]; isLoading: boolean }) {
+  const changes = apps.filter((a) => a.state === "ChangesRequested").length;
+  const approved = apps.filter((a) => a.state === "Approved").length;
+
+  if (status === "None")
+    return (
+      <Alert variant="info">
+        <Info />
+        <AlertTitle>Apply as an issuer to submit work orders</AlertTitle>
+      </Alert>
+    );
+  if (status === "Rejected")
+    return (
+      <Alert variant="destructive">
+        <TriangleAlert />
+        <AlertTitle>Apply again to submit work orders</AlertTitle>
+        <AlertDescription>Review the reason below, then re-apply.</AlertDescription>
+      </Alert>
+    );
+  if (status === "Pending")
+    return (
+      <Alert variant="caution">
+        <Info />
+        <AlertTitle>Waiting for platform admin approval.</AlertTitle>
+      </Alert>
+    );
+  if (status === "Suspended")
+    return (
+      <Alert variant="destructive">
+        <TriangleAlert />
+        <AlertTitle>Work orders are blocked while you are suspended</AlertTitle>
+        <AlertDescription>Withdrawing applications and managing existing tokens still work.</AlertDescription>
+      </Alert>
+    );
+  if (paused)
+    return (
+      <Alert variant="caution">
+        <PauseCircle />
+        <AlertTitle>Onboarding is paused by the platform admin.</AlertTitle>
+        <AlertDescription>Submitting, resubmitting and tokenizing are blocked.</AlertDescription>
+      </Alert>
+    );
+  if (changes > 0)
+    return (
+      <Alert variant="caution">
+        <MessageSquareWarning />
+        <AlertTitle>
+          {changes === 1 ? "1 application needs your response" : `${changes} applications need your response`}
+        </AlertTitle>
+        <AlertDescription>Use Respond to changes on the application.</AlertDescription>
+      </Alert>
+    );
+  if (approved > 0)
+    return (
+      <Alert variant="positive">
+        <CircleCheck />
+        <AlertTitle>{approved === 1 ? "1 application is approved" : `${approved} applications are approved`}</AlertTitle>
+        <AlertDescription>Tokenize it to mint its tokens to your wallet.</AlertDescription>
+      </Alert>
+    );
+  if (apps.length === 0 && !isLoading)
+    return (
+      <Alert variant="info">
+        <FilePlus2 />
+        <AlertTitle>Submit your first work order</AlertTitle>
+      </Alert>
+    );
+  return null;
 }
 
 function ApplicationsSection({
@@ -156,58 +249,83 @@ function ApplicationsSection({
   });
 
   return (
-    <section className="space-y-3" aria-labelledby="my-applications">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="my-applications" className="text-lg font-semibold">My applications</h2>
-        {selectedId !== undefined && (
-          <Link href="/issuer" scroll={false} className="text-xs text-emerald-400 hover:underline">
-            Clear selection
-          </Link>
-        )}
-      </div>
+    <Card className="min-w-0 gap-4">
+      <CardHeader>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle>Your applications</CardTitle>
+          {selectedId !== undefined && (
+            <Link href="/issuer" scroll={false} className="text-[13px] text-primary hover:underline">
+              Clear selection
+            </Link>
+          )}
+        </div>
+      </CardHeader>
 
-      {apps.length > 0 && (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter applications by stage">
-          <FilterChip active={filter === "All"} onClick={() => setFilter("All")}>
-            All ({apps.length})
-          </FilterChip>
-          {[...counts.entries()].map(([s, n]) => (
-            <FilterChip key={s} active={filter === s} onClick={() => setFilter(s)}>
-              {s} ({n})
+      <CardContent className="space-y-4 px-0">
+        {apps.length > 0 && (
+          <div className="flex flex-wrap gap-2 px-(--card-spacing)" role="group" aria-label="Filter applications by stage">
+            <FilterChip active={filter === "All"} onClick={() => setFilter("All")}>
+              All ({apps.length})
             </FilterChip>
-          ))}
-        </div>
-      )}
+            {[...counts.entries()].map(([s, n]) => (
+              <FilterChip key={s} active={filter === s} onClick={() => setFilter(s)}>
+                {s} ({n})
+              </FilterChip>
+            ))}
+          </div>
+        )}
 
-      {selectedMissing && (
-        <p className="text-sm text-amber-400" role="status">
-          Application #{selectedId.toString()} is not one of yours.{" "}
-          <Link href={`/journey/${selectedId}`} className="underline underline-offset-2">Open its journey</Link>.
-        </p>
-      )}
+        {selectedMissing && (
+          <p className="px-(--card-spacing) text-[13px] text-caution" role="status">
+            Application #{selectedId.toString()} is not one of yours.{" "}
+            <Link href={`/journey/${selectedId}`} className="underline underline-offset-2">Open its journey</Link>.
+          </p>
+        )}
 
-      {error ? (
-        <p className="text-sm text-red-400" role="alert">Could not load applications: {error.message}</p>
-      ) : isLoading ? (
-        <Skeleton className="h-32 w-full" />
-      ) : apps.length === 0 ? (
-        <EmptyState
-          title="No applications yet"
-          description="Once you are an approved issuer, submit your first work order above."
-        />
-      ) : (
-        <div className="grid gap-4">
-          {visible.map((a) => {
-            const c = ctxById.get(a.id);
-            return c ? (
-              <ApplicationCard key={a.id.toString()} app={a} ctx={c} detailed={a.id === selectedId} onSubmitAgain={onSubmitAgain} />
-            ) : (
-              <Skeleton key={a.id.toString()} className="h-40 w-full" />
-            );
-          })}
-        </div>
-      )}
-    </section>
+        {error ? (
+          <p className="px-(--card-spacing) text-sm text-negative" role="alert">Could not load applications: {error.message}</p>
+        ) : isLoading ? (
+          <div className="px-(--card-spacing)"><Skeleton className="h-32 w-full" /></div>
+        ) : apps.length === 0 ? (
+          <div className="px-(--card-spacing)">
+            <EmptyState
+              title="No applications yet"
+              description="Submitted work orders appear here."
+            />
+          </div>
+        ) : (
+          <div className={TABLE_EDGE}>
+            <ExpandableTable
+              aria-label="Your applications"
+              header={
+                <>
+                  <TableHead>Work order</TableHead>
+                  <TableHead className="text-right">Face amount</TableHead>
+                  <TableHead>Due</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right"><span className="sr-only">Actions</span></TableHead>
+                </>
+              }
+            >
+              {visible.map((a) => {
+                const c = ctxById.get(a.id);
+                return c ? (
+                  <ApplicationRow key={a.id.toString()} app={a} ctx={c} detailed={a.id === selectedId} onSubmitAgain={onSubmitAgain} />
+                ) : (
+                  <tbody key={a.id.toString()}>
+                    <tr>
+                      <TableCell colSpan={APPLICATION_COLUMNS + 1}>
+                        <Skeleton className="h-8 w-full" />
+                      </TableCell>
+                    </tr>
+                  </tbody>
+                );
+              })}
+            </ExpandableTable>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -219,7 +337,7 @@ function FilterChip({ active, onClick, children }: { active: boolean; onClick: (
       variant={active ? "secondary" : "ghost"}
       aria-pressed={active}
       onClick={onClick}
-      className={cn("rounded-full border border-border/60", active && "border-emerald-500/40")}
+      className={cn("rounded-md border border-border", active && "border-primary/40 bg-primary/10 text-primary")}
     >
       {children}
     </Button>

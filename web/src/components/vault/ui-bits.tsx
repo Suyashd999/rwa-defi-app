@@ -19,7 +19,7 @@ export function ActionButton({
       <Button {...props} disabled={props.disabled || pending || !!reason} className="w-full">
         {pending ? "Waiting for transaction…" : children}
       </Button>
-      {reason && !pending && <div className="text-xs text-amber-400">{reason}</div>}
+      {reason && !pending && <div className="text-[13px] leading-[18px] text-muted-foreground">{reason}</div>}
     </div>
   );
 }
@@ -40,9 +40,9 @@ export function PreviewRow({
       <span
         className={cn(
           "text-right font-medium tabular-nums",
-          tone === "good" && "text-emerald-400",
-          tone === "warn" && "text-amber-400",
-          tone === "bad" && "text-red-400",
+          tone === "good" && "text-positive",
+          tone === "warn" && "text-caution",
+          tone === "bad" && "text-negative",
         )}
       >
         {children}

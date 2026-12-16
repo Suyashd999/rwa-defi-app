@@ -29,16 +29,16 @@ function BellInner() {
       >
         <Bell />
         {unreadCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-500 px-1 text-[10px] font-semibold text-black" data-testid="notifications-unread">
+          <span className="absolute -top-0.5 -right-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary px-1 text-xs leading-none font-semibold text-primary-foreground" data-testid="notifications-unread">
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner side="bottom" align="end" sideOffset={6} className="z-50">
-          <Popover.Popup className="w-80 max-w-[calc(100vw-2rem)] rounded-xl bg-popover p-3 text-sm text-popover-foreground shadow-lg ring-1 ring-foreground/10 outline-none">
+          <Popover.Popup className="w-80 max-w-[calc(100vw-2rem)] rounded-xl border bg-popover p-3 text-sm text-popover-foreground shadow-lg outline-none">
             <div className="mb-2 flex items-center justify-between">
-              <span className="font-medium">Notifications</span>
+              <span className="font-semibold">Notifications</span>
               <Button size="xs" variant="ghost" onClick={markAllRead} disabled={unreadCount === 0}>
                 Mark all read
               </Button>
@@ -48,7 +48,7 @@ function BellInner() {
               {!isLoading && items.length === 0 && <p className="py-4 text-center text-xs text-muted-foreground">Nothing yet.</p>}
               {actions.length > 0 && (
                 <>
-                  <p className="mt-1 mb-1 text-xs font-medium text-amber-400">Action needed</p>
+                  <p className="mt-1 mb-1 text-xs font-medium text-caution">Action needed</p>
                   <ul className="grid gap-1">
                     {actions.map((n) => (
                       <li key={n.key}>
@@ -62,9 +62,9 @@ function BellInner() {
                 <ul className="mt-2 grid gap-1">
                   {events.map((n) => (
                     <li key={n.key}>
-                      <Link href={n.href} className={cn("block rounded-md px-2 py-1.5 hover:bg-muted", n.unread && "bg-emerald-500/5")}>
+                      <Link href={n.href} className={cn("block rounded-md px-2 py-1.5 hover:bg-muted", n.unread && "bg-primary/5")}>
                         <span className="flex items-start gap-2">
-                          {n.unread && <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-emerald-400" aria-label="unread" />}
+                          {n.unread && <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary" aria-label="unread" />}
                           <span>
                             {n.label}
                             {n.timestamp !== undefined && (

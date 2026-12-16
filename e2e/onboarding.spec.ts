@@ -137,6 +137,19 @@ async function go(w: Wallet, route: string) {
   await expect(header.getByText(new RegExp(short, "i")).first()).toBeVisible({ timeout: 20_000 });
 }
 
+/** Select an Admin console tab (the console opens on Onboarding; navigation resets it; inactive panels unmount). */
+async function adminTab(page: Page, name: "Onboarding" | "Assets" | "Risk" | "Treasury" | "Runbook") {
+  await page.getByRole("tab", { name: new RegExp("^" + name) }).click();
+}
+/** Select a Market tab (opens on Order book; navigation resets it; inactive panels unmount). */
+async function marketTab(page: Page, name: "Order book" | "Assets" | "Sell") {
+  await page.getByRole("tab", { name: new RegExp("^" + name) }).click();
+}
+/** Select a Vault tab (opens on Lend; navigation resets it; inactive panels unmount). */
+async function vaultTab(page: Page, name: "Lend" | "Borrow" | "Your positions" | "Liquidations") {
+  await page.getByRole("tab", { name: new RegExp("^" + name) }).click();
+}
+
 const toasts = (page: Page) => page.locator("[data-sonner-toast]");
 
 /** Click, then wait for the sonner toast "<label>: confirmed" (fails fast on a new "failed" toast). */
@@ -299,6 +312,7 @@ async function buy(w: Wallet, id: bigint, amount: number) {
 async function depositAndBorrow(w: Wallet, id: bigint, collateral: number, borrow: number) {
   const sym = `WO-${id}`;
   await go(w, "/vault");
+  await vaultTab(w.page, "Borrow");
   await w.page.getByRole("group", { name: "Collateral asset" }).getByRole("button", { name: new RegExp(sym) }).click();
   await w.page.getByLabel("Deposit collateral", { exact: true }).fill(String(collateral));
   await w.page.getByLabel("Borrow USDC", { exact: true }).fill(String(borrow));
@@ -390,8 +404,11 @@ test("2: submit, debtor confirms, validator approves, issuer tokenizes; market s
   expect(cast(["call", happyToken, "symbol()(string)"])).toBe(`"WO-${id}"`);
 
   await go(A, "/market");
+  await marketTab(A.page, "Assets");
   const assetCard = A.page.getByTestId(`asset-card-WO-${id}`);
   await expect(assetCard).toBeVisible({ timeout: 20_000 });
+  // Provenance lives in the asset row's details panel: open it first.
+  await assetCard.getByRole("button", { name: `Show details for WO-${id}` }).click();
   const prov = assetCard.getByTestId("provenance");
   await expect(prov).toContainText("Harbor Metalworks Ltd");
   await expect(prov).toContainText("Summit Construction Co");
@@ -422,6 +439,7 @@ test("3: issuer lists 20,000 at 0.96; A buys 5,000; B supplies 5,000; A borrows 
   await clickAndConfirm(B.page, () => B.page.getByRole("button", { name: /Approve & supply/ }).click(), /Supply USDC/);
 
   await depositAndBorrow(A, id, 5_000, 2_000);
+  await vaultTab(A.page, "Your positions");
   const pos = card(A.page, `${sym} position`);
   await expect(pos).toBeVisible();
   await expect
@@ -456,6 +474,7 @@ test("4: warp past due; debtor pays; A settles collateral; issuer cancels its li
 
   const a0 = usdcOf(ADDR.A);
   await go(A, "/vault");
+  await vaultTab(A.page, "Your positions");
   const pos = card(A.page, `${sym} position`);
   await clickAndConfirm(A.page, () => pos.getByRole("button", { name: "Settle collateral at par" }).click(), new RegExp(`Settle ${sym} collateral`));
   const got = usd(usdcOf(ADDR.A) - a0);
@@ -698,6 +717,7 @@ test("12: branch default: overdue -> grace -> default; Pay closed; stale listing
 
   warp(2 * 86_400 + 2 * 3_600);
   await go(admin, "/admin");
+  await adminTab(admin.page, "Assets");
   const svc = card(admin.page, "Onboarded asset servicing").getByTestId(`app-${id}`);
   await expect(svc.getByTestId("servicing-status")).toContainText(/Overdue/, { timeout: 20_000 });
   await clickAndConfirm(admin.page, () => svc.getByRole("button", { name: "Enter grace" }).click(), /Enter grace/);
@@ -705,6 +725,7 @@ test("12: branch default: overdue -> grace -> default; Pay closed; stale listing
 
   warp(48 * 3_600 + 60);
   await go(admin, "/admin");
+  await adminTab(admin.page, "Assets");
   const svc2 = card(admin.page, "Onboarded asset servicing").getByTestId(`app-${id}`);
   await expect(svc2.getByRole("button", { name: "Mark defaulted" })).toBeEnabled({ timeout: 20_000 });
   await clickAndConfirm(admin.page, () => svc2.getByRole("button", { name: "Mark defaulted" }).click(), /Mark defaulted/);
@@ -717,7 +738,9 @@ test("12: branch default: overdue -> grace -> default; Pay closed; stale listing
   await expect(dc.getByText("The asset was marked defaulted; on-chain payment is closed.").first()).toBeVisible();
 
   await go(A, "/market");
+  await marketTab(A.page, "Assets");
   await expect(A.page.getByTestId(`asset-card-${sym}`)).toContainText("$0.4000");
+  await marketTab(A.page, "Order book");
   const toggle = A.page.getByRole("button", { name: /Show stale listings \(\d+\)/ });
   await expect(toggle).toBeVisible();
   await toggle.click();
@@ -725,6 +748,7 @@ test("12: branch default: overdue -> grace -> default; Pay closed; stale listing
   await shot(A.page, "12-market-stale");
 
   await go(B, "/vault");
+  await vaultTab(B.page, "Liquidations");
   const queue = card(B.page, "Liquidation queue");
   await expect(queue.getByRole("row").filter({ hasText: ADDR.A.slice(0, 6) }).filter({ hasText: sym })).toBeVisible({ timeout: 20_000 });
   await shot(B.page, "12-liquidation-queue");
@@ -752,6 +776,7 @@ test("13: pause blocks submit; Pay on the defaulted order keeps its own reason; 
     const id = IDS.fault;
     const wo0 = issuerWrittenOff(ADDR.issuer);
     await go(admin, "/admin");
+    await adminTab(admin.page, "Assets");
     const svc = card(admin.page, "Onboarded asset servicing").getByTestId(`app-${id}`);
     await reasonAction(admin.page, svc, "Write off", "Write off", "Debtor insolvent; recovery handled off-chain", /Write off/);
     expect(appState(id)).toBe("WrittenOff");

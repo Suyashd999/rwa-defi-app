@@ -8,10 +8,12 @@ import { cn } from "@/lib/utils";
 export function EmptyState({ title, description, action, className }: { title: string; description?: ReactNode; action?: ReactNode; className?: string }) {
   return (
     <Card className={className}>
-      <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
-        <Info className="size-5 text-muted-foreground" aria-hidden />
-        <p className="text-sm font-medium">{title}</p>
-        {description && <div className="max-w-md text-sm text-muted-foreground">{description}</div>}
+      <CardContent className="flex flex-col items-center gap-3 py-8 text-center">
+        <span className="grid size-10 place-items-center rounded-full bg-muted text-muted-foreground" aria-hidden>
+          <Info className="size-5" />
+        </span>
+        <p className="text-sm font-medium text-foreground">{title}</p>
+        {description && <div className="max-w-md text-[13px] leading-[18px] text-muted-foreground">{description}</div>}
         {action}
       </CardContent>
     </Card>

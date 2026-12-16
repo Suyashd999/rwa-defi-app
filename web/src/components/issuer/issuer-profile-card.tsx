@@ -2,17 +2,15 @@
 
 import { useId, useState } from "react";
 import Link from "next/link";
-import { CircleAlert, Clock } from "lucide-react";
+import { CircleAlert } from "lucide-react";
 import type { Hex } from "viem";
 
 import {
-  AddressLabel,
   DocumentLink,
   DocumentUploadField,
   GuardedButton,
-  IssuerStatusBadge,
 } from "@/components/onboarding-shared";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
@@ -47,89 +45,57 @@ export function IssuerProfileCard({ ctx }: { ctx: BaseGuardCtx }) {
   return (
     <Card data-testid="issuer-profile">
       <CardHeader>
-        <CardTitle className="flex flex-wrap items-center gap-2">
-          {me?.companyName || "Your company"}
-          <IssuerStatusBadge status={status} />
-        </CardTitle>
-        <CardDescription>
-          An approved issuer can submit work orders owed to it by another company. Each one is confirmed by the
-          debtor, reviewed by the Platform validation desk and then tokenized.
-        </CardDescription>
+        <CardTitle>{me?.companyName || "Your company"}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        {ctx.account && (
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-            <span className="flex items-center gap-2">
-              <span className="text-muted-foreground">Wallet</span>
-              <AddressLabel address={ctx.account} />
-            </span>
-            {me && me.appliedAt > 0n && (
-              <span>
-                <span className="text-muted-foreground">Applied </span>
-                {formatDate(me.appliedAt, { time: true })}
-              </span>
-            )}
-            {me && me.decidedAt > 0n && (
-              <span>
-                <span className="text-muted-foreground">Decided </span>
-                {formatDate(me.decidedAt, { time: true })}
-              </span>
-            )}
-            {me && /^0x(?!0{64})[0-9a-fA-F]{64}$/.test(me.profileHash) && (
-              <DocumentLink hash={me.profileHash} label="Company profile" />
-            )}
-          </div>
-        )}
-
         {me && status !== "None" && (
-          <div className="space-y-1.5">
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Exposure used</span>
-              <span className="tabular-nums" data-testid="issuer-exposure">
+          <div className="space-y-2 border-b pb-4">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-xs leading-4 font-medium text-muted-foreground">Exposure used</span>
+              <span className="text-sm font-semibold tabular-nums" data-testid="issuer-exposure">
                 {formatUsdc(me.exposure)} / {formatUsdc(me.effectiveLimit)}
               </span>
             </div>
-            <Progress value={Math.min(exposurePct, 100)} aria-label="Exposure used of limit" />
+            <Progress value={Math.min(exposurePct, 100)} aria-label="Exposure used of limit" className="[&_[data-slot=progress-indicator]]:bg-foreground" />
             {me.writtenOff > 0n && (
-              <p className="text-xs text-red-400">Written off to date: {formatUsdc(me.writtenOff)}</p>
+              <p className="text-[13px] text-negative">Written off to date: {formatUsdc(me.writtenOff)}</p>
             )}
           </div>
         )}
 
-        {status === "Pending" && (
-          <p className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-300">
-            <Clock className="size-4 shrink-0" aria-hidden /> Waiting for platform admin approval.
-          </p>
+        {me && /^0x(?!0{64})[0-9a-fA-F]{64}$/.test(me.profileHash) && (
+          <dl className="text-sm">
+            <div className="min-w-0">
+              <dt className="text-xs leading-4 font-medium text-muted-foreground">Company profile</dt>
+              <dd className="mt-0.5"><DocumentLink hash={me.profileHash} label="Company profile" /></dd>
+            </div>
+          </dl>
         )}
 
         {status === "Suspended" && (
-          <div role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+          <div role="alert" className="rounded-lg border border-negative-border bg-negative-soft px-3 py-2 text-sm text-negative">
             <p className="flex items-center gap-2 font-medium">
               <CircleAlert className="size-4 shrink-0" aria-hidden /> Your issuer status is suspended.
             </p>
             <p className="mt-1">Reason: {reason || "not recorded"}</p>
-            <p className="mt-1 text-xs">
-              Submitting, resubmitting and tokenizing are blocked until the platform admin reinstates you. Existing
-              tokens and listings are not affected.
-            </p>
           </div>
         )}
 
         {status === "Rejected" && (
-          <div role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+          <div role="alert" className="rounded-lg border border-negative-border bg-negative-soft px-3 py-2 text-sm text-negative">
             <p className="font-medium">Your issuer application was rejected.</p>
             <p className="mt-1">Reason: {reason || "not recorded"}</p>
           </div>
         )}
 
         {status === "Approved" && reason === "" && latest && (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[13px] text-muted-foreground">
             Approved by the platform admin on {latest.timestamp ? formatDate(latest.timestamp, { time: true }) : "—"} (chain time).
           </p>
         )}
 
         {reasonError && (
-          <p className="text-xs text-amber-400" role="status">
+          <p className="text-[13px] text-caution" role="status">
             Could not load the latest status reason: {reasonError.message}
           </p>
         )}
@@ -158,10 +124,10 @@ function ApplyForm({ ctx, reapply }: { ctx: BaseGuardCtx; reapply: boolean }) {
   }
 
   return (
-    <div className="space-y-4 rounded-lg border border-border/60 p-4" data-testid="apply-as-issuer">
+    <div className="space-y-4 rounded-lg bg-muted p-4" data-testid="apply-as-issuer">
       <div>
-        <h3 className="text-sm font-medium">{reapply ? "Re-apply as issuer" : "Apply as issuer"}</h3>
-        <p className="text-xs text-muted-foreground">
+        <h3 className="text-sm font-semibold">{reapply ? "Re-apply as issuer" : "Apply as issuer"}</h3>
+        <p className="text-[13px] text-muted-foreground">
           The platform admin reviews your company profile. Your wallet must be KYC-verified (see{" "}
           <Link href="/onboarding" className="underline underline-offset-2">
             Onboarding
@@ -181,7 +147,7 @@ function ApplyForm({ ctx, reapply }: { ctx: BaseGuardCtx; reapply: boolean }) {
           aria-invalid={nameBytes > MAX_NAME_LENGTH ? true : undefined}
           onChange={(e) => setName(e.target.value)}
         />
-        <p id={`${nameId}-hint`} className="text-xs text-muted-foreground">
+        <p id={`${nameId}-hint`} className="text-[13px] text-muted-foreground">
           {nameBytes}/{MAX_NAME_LENGTH} characters. Public on chain.
         </p>
       </div>

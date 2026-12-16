@@ -8,17 +8,17 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import type { GuardResult } from "@/lib/onboarding-guards";
 import { cn } from "@/lib/utils";
 
-/** Inline reason under a disabled control (spec 6: `text-xs text-muted-foreground`). */
+/** Inline reason under a disabled control (13px, muted). */
 export function DisabledReason({ reason, className }: { reason: string | undefined; className?: string }) {
   if (!reason) return null;
-  return <p className={cn("text-xs text-muted-foreground", className)} data-testid="disabled-reason">{reason}</p>;
+  return <p className={cn("text-[13px] leading-[18px] text-muted-foreground", className)} data-testid="disabled-reason">{reason}</p>;
 }
 
-/** Amber warning above a confirm button (buy / borrow guards may allow the action with a warning). */
+/** Caution warning above a confirm button (buy / borrow guards may allow the action with a warning). */
 export function GuardWarning({ warning, className }: { warning: string | undefined; className?: string }) {
   if (!warning) return null;
   return (
-    <p className={cn("flex items-start gap-1.5 text-xs text-amber-400", className)} role="note">
+    <p className={cn("flex items-start gap-1.5 text-[13px] leading-[18px] text-caution", className)} role="note">
       <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
       {warning}
     </p>

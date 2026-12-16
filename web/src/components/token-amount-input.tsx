@@ -80,7 +80,7 @@ export function TokenAmountInput({
           )}
         </div>
       </div>
-      {problem && <p className="text-xs text-red-400">{problem}</p>}
+      {problem && <p className="text-[13px] leading-[18px] text-negative">{problem}</p>}
     </div>
   );
 }

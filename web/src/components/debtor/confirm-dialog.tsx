@@ -20,8 +20,8 @@ const TERMS_CHANGED = "The terms changed since you loaded them; reload and revie
 
 function Term({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[8rem_1fr] gap-2 py-1">
-      <dt className="text-muted-foreground">{label}</dt>
+    <div className="grid grid-cols-[7.5rem_1fr] gap-2 py-1">
+      <dt className="text-[13px] leading-5 text-muted-foreground">{label}</dt>
       <dd className="min-w-0 font-medium">{children}</dd>
     </div>
   );
@@ -104,7 +104,7 @@ function ConfirmBody({
         </DialogDescription>
       </DialogHeader>
 
-      <dl className="rounded-lg bg-muted/40 p-3 text-sm">
+      <dl className="rounded-lg bg-muted px-4 py-3 text-sm">
         <Term label="Amount owed">{formatUsdc(app.faceAmount)} USDC</Term>
         <Term label="Due date">{formatDate(app.dueDate, { time: true })} (chain time)</Term>
         <Term label="Reference">{app.workOrderRef}</Term>
@@ -119,12 +119,12 @@ function ConfirmBody({
         </Term>
         <Term label="Terms hash">
           <code className="font-mono text-xs" title={app.termsHash}>{shortHash(app.termsHash, 8)}</code>
-          {matches && <span className="ml-2 text-xs text-emerald-400">matches chain</span>}
+          {matches && <span className="ml-2 text-xs text-positive">matches chain</span>}
         </Term>
       </dl>
 
       {!matches && chainHash !== undefined && (
-        <div className="flex flex-wrap items-center gap-2 text-xs text-amber-400" role="alert">
+        <div className="flex flex-wrap items-center gap-2 text-[13px] text-caution" role="alert">
           {TERMS_CHANGED}
           <Button size="xs" variant="outline" onClick={onClose}>
             Close and reload
@@ -136,21 +136,21 @@ function ConfirmBody({
         <input
           id={checkId}
           type="checkbox"
-          className="mt-0.5 size-4 accent-emerald-500"
+          className="mt-0.5 size-4 accent-primary"
           checked={agreed}
           onChange={(e) => setAgreed(e.target.checked)}
           aria-describedby={`${checkId}-hint`}
         />
         <span>
           I reviewed the amount, due date, reference and document, and confirm my company owes them.
-          <span id={`${checkId}-hint`} className="block text-xs text-muted-foreground">
+          <span id={`${checkId}-hint`} className="block text-[13px] leading-[18px] text-muted-foreground">
             Confirmation is recorded on chain and cannot be changed for this revision.
           </span>
         </span>
       </label>
 
       {reason && (
-        <p className="text-xs text-muted-foreground" data-testid="disabled-reason">
+        <p className="text-[13px] leading-[18px] text-muted-foreground" data-testid="disabled-reason">
           {reason}
         </p>
       )}

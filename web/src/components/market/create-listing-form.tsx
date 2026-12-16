@@ -151,7 +151,7 @@ export function CreateListingForm({
               ))}
             </SelectContent>
           </Select>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[13px] leading-[18px] text-muted-foreground">
             Wallet balance: {formatToken(balance, 4)} {asset?.symbol}
             {alreadyListed > 0n && <> · {formatToken(alreadyListed, 4)} already listed</>}
           </p>
@@ -179,7 +179,7 @@ export function CreateListingForm({
           disabled={isPending}
           onChange={(t, p) => setPriceEdit({ text: t, parsed: p })}
         />
-        <p className="-mt-2 text-xs text-muted-foreground">
+        <p className="-mt-2 text-[13px] leading-[18px] text-muted-foreground">
           {fair !== undefined ? (
             <>
               Fair value {formatUsdc(fair, 4)}
@@ -192,7 +192,7 @@ export function CreateListingForm({
         </p>
 
         {blocker && (
-          <p className="text-xs text-amber-400" role="status">
+          <p className="text-[13px] leading-[18px] text-muted-foreground" role="status">
             {blocker}{" "}
             {!account.kyc?.isVerified && (
               <Link href="/onboarding" className="underline underline-offset-2">

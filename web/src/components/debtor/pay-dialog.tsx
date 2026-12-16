@@ -94,7 +94,7 @@ function PayBody({
         </DialogDescription>
       </DialogHeader>
 
-      <dl className="space-y-1 rounded-lg bg-muted/40 p-3 text-sm">
+      <dl className="space-y-1.5 rounded-lg bg-muted px-4 py-3 text-sm">
         <div className="flex justify-between">
           <dt className="text-muted-foreground">Amount due</dt>
           <dd className="font-medium tabular-nums">{formatUsdc(app.faceAmount)}</dd>
@@ -125,7 +125,7 @@ function PayBody({
       </ol>
 
       {!guard.ok && (
-        <p className="text-xs text-muted-foreground" data-testid="disabled-reason">
+        <p className="text-[13px] leading-[18px] text-muted-foreground" data-testid="disabled-reason">
           {guard.reason}{" "}
           {/You need/.test(guard.reason) && (
             <Link href="/onboarding" className="underline underline-offset-2">
@@ -160,8 +160,8 @@ function StepRow({
       <span
         className={cn(
           "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-xs",
-          state === "done" && "bg-emerald-500/15 text-emerald-400",
-          state === "active" && "bg-amber-500/15 text-amber-400",
+          state === "done" && "bg-positive-soft text-positive",
+          state === "active" && "bg-caution-soft text-caution",
           state === "todo" && "bg-muted text-muted-foreground",
         )}
         aria-hidden
@@ -173,7 +173,7 @@ function StepRow({
           Step {n}/2: {title}
           <span className="sr-only">{state === "done" ? " (done)" : state === "active" ? " (in progress)" : " (to do)"}</span>
         </span>
-        <span className="block text-xs text-muted-foreground">{detail}</span>
+        <span className="block text-[13px] leading-[18px] text-muted-foreground">{detail}</span>
       </span>
     </li>
   );

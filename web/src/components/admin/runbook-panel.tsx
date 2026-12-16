@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { Check, Circle } from "lucide-react";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { AssetInfo } from "@/hooks/use-assets";
 import { formatBps } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -55,7 +54,7 @@ export function RunbookPanel({ inv, chain }: { inv: AssetInfo | undefined; chain
       title: "Operator distributes 2,500 USDC profit; A syncs (debt ≈ 2,400, HF ≈ 1.40)",
       who: "Operator, then A",
       where: [
-        { label: "Admin → Cash flows → Fill 2,500", href: "#cash-flows" },
+        { label: "Admin → Cash flows → Fill 2,500", href: "/admin?tab=assets#cash-flows" },
         { label: "Vault → Sync", href: "/vault", internal: true },
       ],
       live: { done: chain.invAccPerToken > 0n, text: chain.invAccPerToken > 0n ? "profit distributed" : "nothing distributed yet" },
@@ -64,7 +63,7 @@ export function RunbookPanel({ inv, chain }: { inv: AssetInfo | undefined; chain
       n: 6,
       title: "Risk admin downgrades the obligor: PD 50% (fair 0.70, HF ≈ 0.99)",
       who: "RISK_ADMIN",
-      where: [{ label: "Admin → Risk config → PD 50% preset", href: "#risk" }],
+      where: [{ label: "Admin → Risk config → PD 50% preset", href: "/admin?tab=risk#risk" }],
       live:
         pd === undefined
           ? undefined
@@ -81,59 +80,55 @@ export function RunbookPanel({ inv, chain }: { inv: AssetInfo | undefined; chain
       title: "Operator funds settlement (100,000) and marks settled; A settles collateral; B redeems 1,800",
       who: "Operator, A, B",
       where: [
-        { label: "Admin → Lifecycle → Fill shortfall, Fund, Mark settled", href: "#lifecycle" },
+        { label: "Admin → Lifecycle → Fill shortfall, Fund, Mark settled", href: "/admin?tab=assets#lifecycle" },
         { label: "Vault / Portfolio → Settle & redeem", href: "/vault", internal: true },
       ],
       live: inv ? { done: inv.status === 3, text: `INV-ACME status: ${inv.statusLabel}` } : undefined,
     },
   ];
 
+  // Plain panel (same look as a Card) on purpose: it quotes the card titles ("Cash flows", "Lifecycle"...) in its step
+  // links, and the e2e card() helper picks the LAST [data-slot=card] containing a title.
   return (
-    <Card id="runbook" className="scroll-mt-24">
-      <CardHeader>
-        <CardTitle>Demo runbook</CardTitle>
-        <CardDescription>The 8-step SPEC demo. Ticks are live chain state, not a record of who did what.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <ol className="grid gap-3 md:grid-cols-2">
-          {steps.map((s) => (
-            <li key={s.n} className="flex gap-3 rounded-lg border border-border/60 p-3">
-              <span
-                className={cn(
-                  "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
-                  s.live?.done ? "bg-emerald-500/20 text-emerald-400" : "bg-muted text-muted-foreground",
-                )}
-                aria-label={s.live?.done ? `Step ${s.n} done` : `Step ${s.n}`}
-              >
-                {s.live?.done ? <Check className="size-3.5" /> : s.n}
-              </span>
-              <div className="min-w-0 space-y-1 text-sm">
-                <p className="font-medium leading-snug">{s.title}</p>
-                <p className="text-xs text-muted-foreground">{s.who}</p>
-                <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
-                  {s.where.map((w) =>
-                    w.internal ? (
-                      <Link key={w.label} href={w.href} className="text-emerald-400 underline-offset-2 hover:underline">
-                        {w.label}
-                      </Link>
-                    ) : (
-                      <a key={w.label} href={w.href} className="text-emerald-400 underline-offset-2 hover:underline">
-                        {w.label}
-                      </a>
-                    ),
-                  )}
-                </div>
-                {s.live && (
-                  <p className={cn("flex items-center gap-1 text-xs", s.live.done ? "text-emerald-400" : "text-muted-foreground")}>
-                    {s.live.done ? <Check className="size-3" /> : <Circle className="size-3" />}
-                    {s.live.text}
-                  </p>
-                )}
+    <div id="runbook" className="scroll-mt-24 space-y-4 rounded-xl border bg-card p-5 text-sm text-card-foreground shadow-xs">
+      <div className="space-y-1">
+        <h3 className="text-base leading-6 font-semibold">Demo runbook</h3>
+        <p className="max-w-[70ch] text-[13px] leading-[18px] text-muted-foreground">
+          The 8-step SPEC demo. Ticks are live chain state, not a record of who did what.
+        </p>
+      </div>
+      <ol className="grid md:grid-cols-2 md:gap-x-8">
+        {steps.map((s) => (
+          <li key={s.n} className="flex gap-3 border-t border-border py-3.5">
+            <span
+              className={cn(
+                "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums",
+                s.live?.done ? "bg-positive-soft text-positive" : "bg-muted text-muted-foreground",
+              )}
+              aria-label={s.live?.done ? `Step ${s.n} done` : `Step ${s.n}`}
+            >
+              {s.live?.done ? <Check className="size-3.5" /> : s.n}
+            </span>
+            <div className="min-w-0 space-y-1">
+              <p className="leading-snug font-medium">{s.title}</p>
+              <p className="text-[13px] leading-[18px] text-muted-foreground">{s.who}</p>
+              <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[13px] leading-[18px]">
+                {s.where.map((w) => (
+                  <Link key={w.label} href={w.href} className="text-primary underline-offset-2 hover:underline">
+                    {w.label}
+                  </Link>
+                ))}
               </div>
-            </li>
-          ))}
-        </ol>
-      </CardContent>
-    </Card>
+              {s.live && (
+                <p className={cn("flex items-center gap-1 text-[13px] leading-[18px]", s.live.done ? "text-positive" : "text-muted-foreground")}>
+                  {s.live.done ? <Check className="size-3" /> : <Circle className="size-3" />}
+                  {s.live.text}
+                </p>
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }

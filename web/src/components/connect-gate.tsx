@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
+import { WalletIcon } from "lucide-react";
 import { useAccount } from "wagmi";
 
 import { Card, CardContent } from "@/components/ui/card";
@@ -31,8 +32,11 @@ export function ConnectGate({
   if (!isConnected) {
     return (
       <Card>
-        <CardContent className="flex flex-col items-center gap-4 py-10 text-center">
-          <p className="text-sm text-muted-foreground">{message}</p>
+        <CardContent className="flex flex-col items-center gap-4 py-8 text-center">
+          <span className="grid size-10 place-items-center rounded-full bg-muted text-muted-foreground" aria-hidden>
+            <WalletIcon className="size-5" />
+          </span>
+          <p className="max-w-sm text-sm text-pretty text-foreground">{message}</p>
           <ConnectButton />
         </CardContent>
       </Card>

@@ -3,7 +3,6 @@
 import { useId, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatBps, formatDuration, formatUsdc } from "@/lib/format";
@@ -31,26 +30,26 @@ export function RiskParamsForm({
   const set = (f: RiskField, v: string) => onChange({ ...inputs, [f]: v });
 
   return (
-    <Card data-testid="risk-form">
-      <CardHeader>
-        <CardTitle>Risk parameters</CardTitle>
-        <CardDescription>
-          Percent values, stored on chain in basis points. Bounds are the AssetOnboarding policy (stricter than RiskEngine).
-        </CardDescription>
-        <CardAction>
-          <Button type="button" size="sm" variant="ghost" disabled={disabled} onClick={() => onChange(inputsFromParams(DEFAULT_RISK_PARAMS))}>
-            Reset to defaults
-          </Button>
-        </CardAction>
-      </CardHeader>
-      <CardContent className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="grid gap-3 sm:grid-cols-2">
+    <section data-testid="risk-form" aria-label="Risk parameters" className="grid gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+        <div className="min-w-0">
+          <h3 className="text-base leading-6 font-semibold">Risk parameters</h3>
+          <p className="max-w-[70ch] text-[13px] leading-[18px] text-muted-foreground">
+            Percent values, stored on chain in basis points. Bounds are the AssetOnboarding policy (stricter than RiskEngine).
+          </p>
+        </div>
+        <Button type="button" size="sm" variant="ghost" disabled={disabled} onClick={() => onChange(inputsFromParams(DEFAULT_RISK_PARAMS))}>
+          Reset to defaults
+        </Button>
+      </div>
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="grid content-start gap-3 sm:grid-cols-2">
           {RISK_FIELDS.map((f) => {
             const id = `${baseId}-${f}`;
             const err = parsed.errors[f];
             const meta = RISK_FIELD_META[f];
             return (
-              <div key={f} className="grid gap-1">
+              <div key={f} className="grid content-start gap-1">
                 <Label htmlFor={id}>{meta.label}</Label>
                 <div className="relative">
                   <Input
@@ -66,7 +65,7 @@ export function RiskParamsForm({
                   />
                   <span className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-sm text-muted-foreground">%</span>
                 </div>
-                <p id={`${id}-hint`} className={cn("text-xs", err ? "text-red-400" : "text-muted-foreground")} role={err ? "alert" : undefined}>
+                <p id={`${id}-hint`} className={cn("text-[13px] leading-[18px]", err ? "text-negative" : "text-muted-foreground")} role={err ? "alert" : undefined}>
                   {err ?? meta.hint}
                 </p>
               </div>
@@ -74,8 +73,8 @@ export function RiskParamsForm({
           })}
         </div>
         <RiskPreviewPanel params={parsed.firstError ? undefined : parsed.params} reason={parsed.firstError} faceAmount={faceAmount} dueDate={dueDate} now={now} />
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }
 
@@ -102,21 +101,21 @@ function RiskPreviewPanel({
   ];
   return (
     <PreviewShell>
-      <dl className="grid gap-2 text-sm">
-        {rows.map(([k, v, testId]) => (
-          <div key={k} className="flex items-baseline justify-between gap-3">
-            <dt className="text-muted-foreground">{k}</dt>
-            <dd className="font-medium tabular-nums" data-testid={testId}>{v}</dd>
+      <dl className="grid text-sm">
+        {rows.map(([k, v, testId], i) => (
+          <div key={k} className={cn("flex items-baseline justify-between gap-3 py-1.5", i === 0 ? "pb-3" : "border-t border-border")}>
+            <dt className={i === 0 ? "text-sm font-medium text-foreground" : "text-muted-foreground"}>{k}</dt>
+            <dd className={cn("font-medium tabular-nums", i === 0 && "text-2xl leading-8 font-semibold")} data-testid={testId}>{v}</dd>
           </div>
         ))}
-        <div className="flex items-baseline justify-between gap-3">
+        <div className="flex items-baseline justify-between gap-3 border-t border-border py-1.5">
           <dt className="text-muted-foreground">Liquidation check: threshold x (1 + bonus) &lt; 100%</dt>
-          <dd className={cn("font-medium tabular-nums", p.liqCoverOk ? "text-emerald-400" : "text-red-400")}>
+          <dd className={cn("font-medium tabular-nums", p.liqCoverOk ? "text-positive" : "text-negative")}>
             {formatBps(p.liqCoverBps)} {p.liqCoverOk ? "OK" : "unpayable"}
           </dd>
         </div>
       </dl>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-[13px] leading-[18px] text-muted-foreground">
         FairValue = Face x (1 - PD x LGD) / (1 + r x t / 365), at chain time now with t ={" "}
         {p.secondsToMaturity === 0n ? "0 (due date passed)" : formatDuration(p.secondsToMaturity)} to the due date.
       </p>
@@ -126,8 +125,8 @@ function RiskPreviewPanel({
 
 function PreviewShell({ children }: { children: ReactNode }) {
   return (
-    <section aria-label="Live fair-value preview" className="grid content-start gap-3 rounded-lg border bg-muted/30 p-4">
-      <h3 className="text-sm font-medium">Live preview</h3>
+    <section aria-label="Live fair-value preview" className="grid content-start gap-3 rounded-lg bg-muted p-4">
+      <h4 className="text-xs font-medium text-muted-foreground">Live preview: what these parameters mean for the asset</h4>
       {children}
     </section>
   );

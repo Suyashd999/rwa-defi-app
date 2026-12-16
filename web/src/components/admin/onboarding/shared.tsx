@@ -23,7 +23,7 @@ export function FilterChips<T extends string>({
           className={cn(
             "rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors",
             value === o.id
-              ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-400"
+              ? "border-primary/30 bg-primary/10 text-primary"
               : "border-border text-muted-foreground hover:bg-muted hover:text-foreground",
           )}
         >

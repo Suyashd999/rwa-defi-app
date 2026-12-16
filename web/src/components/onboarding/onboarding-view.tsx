@@ -1,32 +1,46 @@
 "use client";
 
-import { Checklist } from "@/components/onboarding/checklist";
+import { Checklist, MarketStep, stepStates } from "@/components/onboarding/checklist";
 import { FaucetCard } from "@/components/onboarding/faucet-card";
 import { KycStatusCard } from "@/components/onboarding/kyc-status-card";
 import { ConnectGate } from "@/components/connect-gate";
+import { PageHeader } from "@/components/page-header";
 import { useAccountData } from "@/hooks/use-account-data";
 
 export function OnboardingView() {
   const account = useAccountData();
-  const { address, isConnected, kyc, usdc, isLoading } = account;
+  const { address, kyc, usdc, isLoading } = account;
+  const states = stepStates({ hasUsdc: usdc.balance > 0n, verified: kyc?.isVerified === true });
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Onboarding</h1>
-        <p className="text-sm text-muted-foreground">
-          Verify your wallet and get test USDC to trade tokenized real-world assets.
-        </p>
-      </header>
+    <div className="space-y-8">
+      <PageHeader
+        title="Onboarding"
+        description="Verify your wallet and get test USDC to trade tokenized real-world assets."
+      />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <Checklist connected={isConnected} verified={kyc?.isVerified === true} hasUsdc={usdc.balance > 0n} />
-        <div className="space-y-6">
-          <ConnectGate message="Connect your wallet to verify your identity and get test USDC.">
-            {address && <KycStatusCard address={address} kyc={kyc} isLoading={isLoading} />}
-            <FaucetCard balance={usdc.balance} isLoading={isLoading} />
-          </ConnectGate>
-        </div>
+      <div className="max-w-3xl">
+        <ConnectGate message="Connect your wallet to verify your identity and get test USDC.">
+          <Checklist
+            steps={[
+              {
+                id: "usdc",
+                title: "Get test USDC",
+                state: states.usdc,
+                children: <FaucetCard balance={usdc.balance} isLoading={isLoading} state={states.usdc} />,
+              },
+              {
+                id: "kyc",
+                title: "Verify identity",
+                state: states.kyc,
+                children: address ? (
+                  <KycStatusCard address={address} kyc={kyc} isLoading={isLoading} state={states.kyc} />
+                ) : null,
+              },
+              { id: "market", title: "Go to the Market", state: states.market, children: <MarketStep state={states.market} /> },
+            ]}
+          />
+        </ConnectGate>
       </div>
     </div>
   );

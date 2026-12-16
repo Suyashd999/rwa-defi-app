@@ -105,10 +105,18 @@ function DetailBody({ app, allApps, now }: { app: Application; allApps: Applicat
   const stage = now !== undefined ? displayStage(app, ctx.token?.status, now) : undefined;
   const reviewable = app.state === "Submitted" || app.state === "InReview";
 
+  const claimStatus = app.state === "Submitted" ? (
+    "Not claimed yet."
+  ) : app.state === "InReview" ? (
+    "Claimed and in review."
+  ) : (
+    "Not in the review queue."
+  );
+
   return (
     <Card data-testid={`review-detail-${app.id}`}>
       <CardHeader>
-        <CardTitle className="flex flex-wrap items-center gap-2 text-lg">
+        <CardTitle className="flex flex-wrap items-center gap-2 text-lg leading-7">
           <span>
             #{String(app.id)} · {app.workOrderRef}
           </span>
@@ -152,67 +160,41 @@ function DetailBody({ app, allApps, now }: { app: Application; allApps: Applicat
           </Alert>
         )}
         {ctx.paused && (
-          <Alert className="border-amber-500/40 text-amber-400">
+          <Alert variant="caution">
             <TriangleAlert />
             <AlertTitle>{MSG.paused}</AlertTitle>
             <AlertDescription>Claim, request changes, approve and reject are blocked. Release and cancel still work.</AlertDescription>
           </Alert>
         )}
 
-        <ActionBar>
-          <GuardedButton guard={claimG} isPending={actions.isPending} onClick={() => void actions.claimReview(app.id)}>
-            Claim
-          </GuardedButton>
-          <ApproveDialog
-            app={app}
-            ctx={ctx}
-            params={validParams}
-            openGuard={approveG}
-            isPending={actions.isPending}
-            onApprove={(p, note) => actions.approve(app.id, p, note)}
-          />
-          <ReasonDialog
-            title={`Request changes on #${app.id}`}
-            actionLabel="Request changes"
-            fieldLabel="What should the issuer change?"
-            placeholder="e.g. Amount does not match the signed PO; please attach page 2"
-            description="The application returns to the issuer; a resubmission creates a new revision and the debtor must confirm again."
-            guard={requestG}
-            isPending={actions.isPending}
-            onSubmit={(note) => actions.requestChanges(app.id, note)}
-          />
-          <ReasonDialog
-            title={`Reject #${app.id}`}
-            actionLabel="Reject application"
-            triggerLabel="Reject"
-            destructive
-            placeholder="e.g. Debtor signature missing"
-            description="Rejection is final for this application. The document and reference are released; any new application that reuses them shows this outcome to the next validator."
-            guard={rejectG}
-            isPending={actions.isPending}
-            onSubmit={(reason) => actions.reject(app.id, reason)}
-          />
-          {(ctx.isOnboardingAdmin || (app.state === "InReview" && app.validator?.toLowerCase() === ctx.account?.toLowerCase())) && (
-            <GuardedButton guard={releaseG} variant="outline" isPending={actions.isPending} onClick={() => void actions.releaseReview(app.id)}>
-              Release claim
+        <div role="group" aria-label="Claim" className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 rounded-lg bg-muted p-3">
+          <p className="py-1.5 text-sm text-muted-foreground">{claimStatus}</p>
+          <div className="flex flex-wrap items-start gap-3">
+            <GuardedButton guard={claimG} isPending={actions.isPending} onClick={() => void actions.claimReview(app.id)}>
+              Claim
             </GuardedButton>
-          )}
-          {ctx.isOnboardingAdmin && (
-            <ReasonDialog
-              title={`Cancel #${app.id}`}
-              actionLabel="Cancel application"
-              triggerLabel="Cancel"
-              destructive
-              placeholder="e.g. Debtor entered administration"
-              description="Platform admin: closes the application, clears any claim and releases the document, reference and exposure."
-              guard={cancelG}
-              isPending={actions.isPending}
-              onSubmit={(reason) => actions.cancel(app.id, reason)}
-            />
-          )}
-        </ActionBar>
+            {(ctx.isOnboardingAdmin || (app.state === "InReview" && app.validator?.toLowerCase() === ctx.account?.toLowerCase())) && (
+              <GuardedButton guard={releaseG} variant="outline" isPending={actions.isPending} onClick={() => void actions.releaseReview(app.id)}>
+                Release claim
+              </GuardedButton>
+            )}
+            {ctx.isOnboardingAdmin && (
+              <ReasonDialog
+                title={`Cancel #${app.id}`}
+                actionLabel="Cancel application"
+                triggerLabel="Cancel"
+                destructive
+                placeholder="e.g. Debtor entered administration"
+                description="Platform admin: closes the application, clears any claim and releases the document, reference and exposure."
+                guard={cancelG}
+                isPending={actions.isPending}
+                onSubmit={(reason) => actions.cancel(app.id, reason)}
+              />
+            )}
+          </div>
+        </div>
 
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
           <WorkOrderSection app={app} />
           <DebtorSection app={app} ctx={ctx} entries={entries} />
           <IssuerSection app={app} ctx={ctx} allApps={allApps} />
@@ -221,45 +203,84 @@ function DetailBody({ app, allApps, now }: { app: Application; allApps: Applicat
           </Section>
         </div>
 
-        {reviewable ? (
-          <RiskParamsForm
-            inputs={inputs}
-            onChange={setInputs}
-            parsed={parsed}
-            faceAmount={app.faceAmount}
-            dueDate={app.dueDate}
-            now={now}
-          />
-        ) : app.risk ? (
-          <ApprovedParams app={app} />
-        ) : null}
-
-        <Section title="Timeline">
-          {tlError ? (
-            <p className="text-sm text-red-400">Could not load events: {tlError.message.split("\n")[0]}</p>
-          ) : tlLoading && entries.length === 0 ? (
-            <Skeleton className="h-24 w-full" />
+        <div className="border-t border-border pt-6">
+          {reviewable ? (
+            <RiskParamsForm
+              inputs={inputs}
+              onChange={setInputs}
+              parsed={parsed}
+              faceAmount={app.faceAmount}
+              dueDate={app.dueDate}
+              now={now}
+            />
+          ) : app.risk ? (
+            <ApprovedParams app={app} />
           ) : (
-            <ApplicationTimeline entries={entries} />
+            <p className="text-[13px] leading-[18px] text-muted-foreground">No risk parameters are set while the application is {APP_STATE_LABELS[app.state]}.</p>
           )}
-        </Section>
+        </div>
+
+        <div role="group" aria-label="Review decision" className="grid gap-3 border-t border-border pt-6">
+          <h3 className="text-base leading-6 font-semibold">Decision</h3>
+          <div className="flex flex-wrap items-start gap-x-3 gap-y-4">
+            <div className="w-full sm:w-auto sm:max-w-64">
+              <ApproveDialog
+                app={app}
+                ctx={ctx}
+                params={validParams}
+                openGuard={approveG}
+                isPending={actions.isPending}
+                onApprove={(p, note) => actions.approve(app.id, p, note)}
+              />
+            </div>
+            <div className="w-full sm:w-auto sm:max-w-64">
+              <ReasonDialog
+                title={`Request changes on #${app.id}`}
+                actionLabel="Request changes"
+                fieldLabel="What should the issuer change?"
+                placeholder="e.g. Amount does not match the signed PO; please attach page 2"
+                description="The application returns to the issuer; a resubmission creates a new revision and the debtor must confirm again."
+                guard={requestG}
+                isPending={actions.isPending}
+                onSubmit={(note) => actions.requestChanges(app.id, note)}
+              />
+            </div>
+            <div className="w-full sm:ml-auto sm:w-auto sm:max-w-64">
+              <ReasonDialog
+                title={`Reject #${app.id}`}
+                actionLabel="Reject application"
+                triggerLabel="Reject"
+                destructive
+                placeholder="e.g. Debtor signature missing"
+                description="Rejection is final for this application. The document and reference are released; any new application that reuses them shows this outcome to the next validator."
+                guard={rejectG}
+                isPending={actions.isPending}
+                onSubmit={(reason) => actions.reject(app.id, reason)}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="border-t border-border pt-6">
+          <Section title="Timeline">
+            {tlError ? (
+              <p className="text-sm text-negative">Could not load events: {tlError.message.split("\n")[0]}</p>
+            ) : tlLoading && entries.length === 0 ? (
+              <Skeleton className="h-24 w-full" />
+            ) : (
+              <ApplicationTimeline entries={entries} />
+            )}
+          </Section>
+        </div>
       </CardContent>
     </Card>
   );
 }
 
-function ActionBar({ children }: { children: ReactNode }) {
-  return (
-    <div role="group" aria-label="Review actions" className="flex flex-wrap items-start gap-3 rounded-lg border bg-muted/20 p-3">
-      {children}
-    </div>
-  );
-}
-
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section aria-label={title} className="grid content-start gap-2 rounded-lg border p-4">
-      <h3 className="text-sm font-medium">{title}</h3>
+    <section aria-label={title} className="grid content-start gap-2">
+      <h3 className="text-sm leading-5 font-semibold">{title}</h3>
       {children}
     </section>
   );
@@ -267,8 +288,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function Row({ k, children }: { k: string; children: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
-      <dt className="text-muted-foreground">{k}</dt>
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-1.5 text-sm">
+      <dt className="text-[13px] text-muted-foreground">{k}</dt>
       <dd className="text-right">{children}</dd>
     </div>
   );
@@ -277,7 +298,7 @@ function Row({ k, children }: { k: string; children: ReactNode }) {
 function WorkOrderSection({ app }: { app: Application }) {
   return (
     <Section title="Work order">
-      <dl className="grid gap-1.5">
+      <dl className="grid divide-y divide-border">
         <Row k="Reference">{app.workOrderRef}</Row>
         <Row k="Face amount">{formatUsdc(app.faceAmount)}</Row>
         <Row k="Due date (chain time)">
@@ -306,7 +327,7 @@ function DebtorSection({ app, ctx, entries }: { app: Application; ctx: GuardCtx;
 
   return (
     <Section title="Debtor">
-      <dl className="grid gap-1.5">
+      <dl className="grid divide-y divide-border">
         <Row k="Company">{app.debtorName}</Row>
         <Row k="Wallet">
           <AddressLabel address={app.debtor} />
@@ -316,7 +337,7 @@ function DebtorSection({ app, ctx, entries }: { app: Application; ctx: GuardCtx;
             <DebtorStatusBadge status={app.debtorStatus} revision={app.revision} />
             {app.debtorStatus === "Confirmed" && confirmEntry && (
               url ? (
-                <a href={url} target="_blank" rel="noopener noreferrer" className="text-xs text-emerald-400 hover:underline">
+                <a href={url} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline">
                   tx {shortHash(confirmEntry.txHash)}
                 </a>
               ) : (
@@ -326,11 +347,11 @@ function DebtorSection({ app, ctx, entries }: { app: Application; ctx: GuardCtx;
           </span>
         </Row>
         {app.debtorStatus === "Confirmed" && !termsCurrent && (
-          <p className="text-xs text-amber-400">The confirmed terms hash differs from the current terms; approval would revert.</p>
+          <p className="py-1.5 text-[13px] leading-[18px] text-caution">The confirmed terms hash differs from the current terms; approval would revert.</p>
         )}
         {app.debtorStatus === "Disputed" && (
           <Row k="Dispute reason">
-            <span className="text-red-400">{ctx.disputeReason === undefined ? "Loading…" : ctx.disputeReason || "(no reason found)"}</span>
+            <span className="text-negative">{ctx.disputeReason === undefined ? "Loading…" : ctx.disputeReason || "(no reason found)"}</span>
           </Row>
         )}
         <Row k="KYC source">
@@ -340,21 +361,21 @@ function DebtorSection({ app, ctx, entries }: { app: Application; ctx: GuardCtx;
           {ctx.debtorVerified === undefined ? (
             "Loading…"
           ) : ctx.debtorVerified ? (
-            <span className="text-emerald-400">Verified{kyc.expiresAt ? `, expires ${formatDate(kyc.expiresAt, { time: true })} (chain time)` : ""}</span>
+            <span className="text-positive">Verified{kyc.expiresAt ? `, expires ${formatDate(kyc.expiresAt, { time: true })} (chain time)` : ""}</span>
           ) : (
-            <span className="text-red-400">Not verified{kyc.expiresAt ? ` (expired ${formatDate(kyc.expiresAt, { time: true })})` : ""}</span>
+            <span className="text-negative">Not verified{kyc.expiresAt ? ` (expired ${formatDate(kyc.expiresAt, { time: true })})` : ""}</span>
           )}
         </Row>
       </dl>
       {kycExpiredSinceConfirm && (
-        <Alert className="border-amber-500/40 text-amber-400">
+        <Alert variant="caution">
           <TriangleAlert />
           <AlertTitle>Debtor KYC expired since confirming</AlertTitle>
           <AlertDescription>{MSG.debtorKycExpired}</AlertDescription>
         </Alert>
       )}
       {(app.debtorStatus === "Confirmed" || app.debtorStatus === "Disputed") && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-[13px] leading-[18px] text-muted-foreground">
           If the debtor responded by mistake: Request changes with &quot;Debtor asks to re-respond&quot;; the issuer resubmits unchanged terms and the
           debtor responds again on the new revision.
         </p>
@@ -375,7 +396,7 @@ function IssuerSection({ app, ctx, allApps }: { app: Application; ctx: GuardCtx;
       {!p ? (
         <Skeleton className="h-24 w-full" />
       ) : (
-        <dl className="grid gap-1.5">
+        <dl className="grid divide-y divide-border">
           <Row k="Company">{p.companyName || "(no name)"}</Row>
           <Row k="Wallet">
             <AddressLabel address={app.issuer} />
@@ -384,11 +405,11 @@ function IssuerSection({ app, ctx, allApps }: { app: Application; ctx: GuardCtx;
             <IssuerStatusBadge status={p.status} />
           </Row>
           <Row k="KYC now">
-            {ctx.issuerVerified === undefined ? "Loading…" : ctx.issuerVerified ? <span className="text-emerald-400">Verified</span> : <span className="text-red-400">Not verified</span>}
+            {ctx.issuerVerified === undefined ? "Loading…" : ctx.issuerVerified ? <span className="text-positive">Verified</span> : <span className="text-negative">Not verified</span>}
           </Row>
-          <div className="grid gap-1 text-sm">
+          <div className="grid gap-1.5 py-1.5 text-sm">
             <div className="flex justify-between gap-3">
-              <dt className="text-muted-foreground">Exposure</dt>
+              <dt className="text-[13px] text-muted-foreground">Exposure</dt>
               <dd className="tabular-nums">
                 {formatUsdc(p.exposure)} / {formatUsdc(p.effectiveLimit)}
               </dd>
@@ -397,7 +418,7 @@ function IssuerSection({ app, ctx, allApps }: { app: Application; ctx: GuardCtx;
           </div>
           {p.writtenOff > 0n && (
             <Row k="Written off">
-              <span className="text-red-400">{formatUsdc(p.writtenOff)}</span>
+              <span className="text-negative">{formatUsdc(p.writtenOff)}</span>
             </Row>
           )}
           <Row k="Applications by state">
@@ -425,12 +446,12 @@ function ApprovedParams({ app }: { app: Application }) {
       <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
         {items.map(([k, v]) => (
           <div key={k}>
-            <dt className="text-xs text-muted-foreground">{k}</dt>
+            <dt className="text-xs font-medium text-muted-foreground">{k}</dt>
             <dd className="font-medium tabular-nums">{formatBps(v)}</dd>
           </div>
         ))}
       </dl>
-      <dl className="grid gap-1.5">
+      <dl className="grid divide-y divide-border">
         <Row k="Approved by">
           <AddressLabel address={app.approvedBy} />
         </Row>

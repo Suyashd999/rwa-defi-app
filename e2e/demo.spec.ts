@@ -146,6 +146,18 @@ async function clickAndConfirm(page: Page, click: () => Promise<void>, label: Re
 function afterLabel(scope: Page | ReturnType<Page["locator"]>, label: string) {
   return scope.getByText(label, { exact: true }).first().locator("xpath=following-sibling::*[1]");
 }
+/** Select a Portfolio section tab (the page opens on Holdings; navigation resets it). */
+async function portfolioTab(page: Page, name: "Holdings" | "Loans" | "Dividends" | "Lending" | "Activity") {
+  await page.getByRole("tab", { name: new RegExp("^" + name) }).click();
+}
+/** Select an Admin console tab (the console opens on Onboarding; navigation resets it; inactive panels unmount). */
+async function adminTab(page: Page, name: "Onboarding" | "Assets" | "Risk" | "Treasury" | "Runbook") {
+  await page.getByRole("tab", { name: new RegExp("^" + name) }).click();
+}
+/** Select a Vault tab (opens on Lend; navigation resets it; inactive panels unmount). */
+async function vaultTab(page: Page, name: "Lend" | "Borrow" | "Your positions" | "Liquidations") {
+  await page.getByRole("tab", { name: new RegExp("^" + name) }).click();
+}
 const card = (page: Page, title: RegExp | string) => page.locator("[data-slot=card]").filter({ hasText: title }).last();
 
 async function textOf(loc: ReturnType<Page["locator"]>): Promise<string> {
@@ -304,12 +316,14 @@ test("step 3: A buys 4,000 INV-ACME from the SPV listing at 0.98", async () => {
 test("step 4: A deposits 4,000 INV-ACME and borrows 2,500 (HF 1.34, LTV 63.3%, APR 7%)", async () => {
   const p = A.page;
   await nav(p, "Vault");
+  await vaultTab(p, "Borrow");
   await p.getByLabel("Deposit collateral").fill("4000");
   await p.getByLabel("Borrow USDC").fill("2500");
   // preview before sending
   const preview = card(p, "Borrow against RWA");
   await expect(afterLabel(preview, "Collateral value")).toHaveText("$3,952.00");
   await clickAndConfirm(p, () => p.getByRole("button", { name: "Deposit & borrow" }).click(), /Borrow against INV-ACME/);
+  await vaultTab(p, "Your positions");
 
   const pos = card(p, "INV-ACME position");
   const hfUi = async () => num(await textOf(afterLabel(pos, "Health factor")));
@@ -338,6 +352,7 @@ test("step 4: A deposits 4,000 INV-ACME and borrows 2,500 (HF 1.34, LTV 63.3%, A
   approx(snap.netWorth, 8580 + 3952 - 2500, 0.05, "A net worth");
   approx(snap.totalDebt, 2500, 0.05, "A total debt");
   approx(snap.collateral, 3952, 0.01, "A collateral value");
+  await portfolioTab(p, "Loans");
   await expect(card(p, "Loans").getByText("INV-ACME loan")).toBeVisible();
   await shot(p, "step4-portfolio");
 });
@@ -346,6 +361,7 @@ test("step 5: Operator distributes 2,500 USDC; Sync -> A's debt ~2,400, HF ~1.40
   await openConnected(op, "/portfolio", ADDR.operator);
   await expect(op.page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Admin" })).toBeVisible();
   await nav(op.page, "Admin");
+  await adminTab(op.page, "Assets");
   const cash = card(op.page, "Cash flows");
   await expect(cash.getByRole("button", { name: /Fill 2,500 USDC/ })).toBeEnabled();
   await cash.getByRole("button", { name: /Fill 2,500 USDC/ }).click();
@@ -354,6 +370,7 @@ test("step 5: Operator distributes 2,500 USDC; Sync -> A's debt ~2,400, HF ~1.40
 
   const p = A.page;
   await nav(p, "Vault");
+  await vaultTab(p, "Your positions");
   const pos = card(p, "INV-ACME position");
   // vault collateral earns pro-rata as a holder: shown as pending coupons before the sync
   await clickAndConfirm(p, () => pos.getByRole("button", { name: /Sync dividends/ }).click(), /Sync INV-ACME dividends/);
@@ -375,6 +392,7 @@ test("step 5: Operator distributes 2,500 USDC; Sync -> A's debt ~2,400, HF ~1.40
 test("step 6: Operator applies PD 50% -> fair value 0.70, A's HF ~0.99", async () => {
   const p = op.page;
   await nav(p, "Admin");
+  await adminTab(p, "Risk");
   const risk = card(p, "Risk config");
   await risk.getByRole("button", { name: /PD 50%/ }).click();
   await expect(afterLabel(risk, "Fair value after change")).toHaveText("$0.7000");
@@ -387,11 +405,13 @@ test("step 6: Operator applies PD 50% -> fair value 0.70, A's HF ~0.99", async (
   await nav(a, "Portfolio");
   const cells = async () => holdingsCells(a, "INV-ACME");
   await expectUi(async () => cellNum((await cells())[4]), 0.7, 0.0001, "fair value in portfolio");
+  await portfolioTab(a, "Loans");
   const hf = async () => num(await textOf(card(a, "INV-ACME loan").locator("[data-level]").first()));
   await expectUi(hf, 0.9917, 0.01, "HF in portfolio loan card");
   approx(hfOf(ADDR.A), 0.9917, 0.005, "A HF on-chain");
   await shot(a, "step6");
   await nav(a, "Vault");
+  await vaultTab(a, "Your positions");
   await expect(card(a, "INV-ACME position").locator("[data-level=danger]").first()).toBeVisible();
   await shot(a, "step6-vault");
 });
@@ -399,6 +419,7 @@ test("step 6: Operator applies PD 50% -> fair value 0.70, A's HF ~0.99", async (
 test("step 7: B liquidates A with 1,200 USDC -> B gets 1,800 INV-ACME, A HF ~1.09", async () => {
   const p = B.page;
   await nav(p, "Vault");
+  await vaultTab(p, "Liquidations");
   const queue = card(p, "Liquidation queue");
   const row = queue.getByRole("row").filter({ hasText: `${ADDR.A.slice(0, 6)}` });
   await expect(row).toBeVisible();
@@ -431,6 +452,7 @@ test("step 7: B liquidates A with 1,200 USDC -> B gets 1,800 INV-ACME, A HF ~1.0
 
   // A: HF ~1.09 in the UI
   await nav(A.page, "Vault");
+  await vaultTab(A.page, "Your positions");
   const pos = card(A.page, "INV-ACME position");
   await expectUi(async () => num(await textOf(afterLabel(pos, "Health factor"))), 1.09, 0.01, "A HF in UI");
   await expect(afterLabel(pos, "Collateral")).toContainText("2,200.00");
@@ -440,6 +462,7 @@ test("step 7: B liquidates A with 1,200 USDC -> B gets 1,800 INV-ACME, A HF ~1.0
 test("step 8: Operator funds + settles; A settles collateral (~1,000); B redeems 1,800", async () => {
   const p = op.page;
   await nav(p, "Admin");
+  await adminTab(p, "Assets");
   const life = card(p, "Lifecycle");
   await life.getByRole("button", { name: /Fill shortfall/ }).click();
   await clickAndConfirm(p, () => life.getByRole("button", { name: /Approve & fund/ }).click(), /Fund INV-ACME settlement/);
@@ -452,6 +475,7 @@ test("step 8: Operator funds + settles; A settles collateral (~1,000); B redeems
   // A: Vault -> settle collateral at par
   const a = A.page;
   await nav(a, "Vault");
+  await vaultTab(a, "Your positions");
   const pos = card(a, "INV-ACME position");
   await expect(pos.getByText(/has settled: redeem collateral at par/)).toBeVisible();
   const usdcA0 = await usdcOf(ADDR.A);
@@ -494,6 +518,7 @@ test("step 8: Operator funds + settles; A settles collateral (~1,000); B redeems
 
   // Portfolio activity history on A lists the full journey
   await nav(a, "Portfolio");
+  await portfolioTab(a, "Activity");
   const activity = card(a, "Your on-chain history");
   for (const t of [
     /Received \$10,000\.00 from faucet/,

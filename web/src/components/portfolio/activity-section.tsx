@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +16,7 @@ import { explorerTxUrl } from "@/lib/explorer";
 import { formatDate, shortHash } from "@/lib/format";
 
 import { collapseActivity } from "./compute";
+import { TABLE_EDGE } from "./metric";
 
 const PAGE = 10;
 
@@ -28,7 +30,7 @@ function TxLink({ chainId, hash }: { chainId: number; hash: string }) {
   if (!url) {
     // Local chain: no explorer, show the hash (full value on hover / selectable).
     return (
-      <span className="font-mono text-xs text-muted-foreground" title={hash}>
+      <span className="font-mono text-[13px] text-muted-foreground" title={hash}>
         {shortHash(hash)}
       </span>
     );
@@ -38,7 +40,7 @@ function TxLink({ chainId, hash }: { chainId: number; hash: string }) {
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-1 font-mono text-xs underline-offset-4 hover:underline"
+      className="inline-flex items-center gap-1 font-mono text-[13px] underline-offset-4 hover:underline"
     >
       {shortHash(hash)}
       <ExternalLink className="size-3" aria-hidden />
@@ -54,33 +56,37 @@ export function ActivitySection() {
   const visible = items.slice(0, shown);
 
   return (
-    <Card>
+    <Card size="sm">
       <CardHeader>
         <CardTitle>Activity</CardTitle>
         <CardDescription>Your on-chain history, newest first (reconstructed from contract logs).</CardDescription>
         <CardAction>
-          {isFetching && !isLoading && <span className="text-xs text-muted-foreground">Refreshing…</span>}
+          {isFetching && !isLoading && <span className="text-[13px] text-muted-foreground">Refreshing…</span>}
         </CardAction>
       </CardHeader>
-      <CardContent>
+      <CardContent className={TABLE_EDGE}>
         {isLoading ? (
-          <div className="space-y-2">
+          <div className="space-y-2 px-(--card-spacing)">
             <Skeleton className="h-8 w-full" />
             <Skeleton className="h-8 w-full" />
             <Skeleton className="h-8 w-full" />
           </div>
         ) : error ? (
-          <p className="text-sm text-destructive">Could not load activity: {error.message.split("\n")[0]}</p>
+          <p className="px-(--card-spacing) text-sm text-negative">Could not load activity: {error.message.split("\n")[0]}</p>
         ) : items.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            No activity yet. Claim USDC from the faucet and verify your identity on the Onboarding tab to get started.
+          <p className="max-w-[70ch] px-(--card-spacing) text-sm text-muted-foreground">
+            No activity yet. Claim USDC from the faucet and verify your identity on the{" "}
+            <Link href="/onboarding" className="text-primary underline-offset-4 hover:underline">
+              Onboarding tab
+            </Link>{" "}
+            to get started.
           </p>
         ) : (
           <>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Event</TableHead>
+                  <TableHead className="min-w-[16rem]">Event</TableHead>
                   <TableHead>Asset</TableHead>
                   <TableHead>Time</TableHead>
                   <TableHead className="text-right">Block</TableHead>
@@ -90,9 +96,9 @@ export function ActivitySection() {
               <TableBody>
                 {visible.map((item) => (
                   <TableRow key={item.id}>
-                    <TableCell className="whitespace-normal">{item.label}</TableCell>
+                    <TableCell className="min-w-[16rem] whitespace-normal">{item.label}</TableCell>
                     <TableCell>
-                      <Badge variant="secondary">{contextLabel(item)}</Badge>
+                      <Badge variant="neutral">{contextLabel(item)}</Badge>
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-muted-foreground">
                       {item.timestamp === undefined ? "—" : formatDate(item.timestamp, { time: true })}
@@ -108,7 +114,7 @@ export function ActivitySection() {
               </TableBody>
             </Table>
             {items.length > shown && (
-              <div className="mt-3 flex justify-center">
+              <div className="mt-3 flex justify-center px-(--card-spacing)">
                 <Button variant="outline" size="sm" onClick={() => setShown((n) => n + PAGE)}>
                   Show more ({items.length - shown} older)
                 </Button>

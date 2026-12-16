@@ -50,7 +50,7 @@ export function ApplicationHistory({ app }: { app: Application }) {
   return (
     <div className="grid gap-2" data-testid="application-history">
       {reshopping && (
-        <Alert className="border-amber-500/40 text-amber-400">
+        <Alert variant="caution">
           <TriangleAlert />
           <AlertTitle>Possible re-shopping</AlertTitle>
           <AlertDescription>This document or reference was rejected, cancelled or withdrawn during review before. Review the history below.</AlertDescription>

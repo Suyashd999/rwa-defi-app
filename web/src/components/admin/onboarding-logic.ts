@@ -146,6 +146,51 @@ export function parseDays(text: string): bigint | undefined {
   return d > 0n ? d * DAY : undefined;
 }
 
+export type TenorUnit = "days" | "hours" | "minutes";
+export const TENOR_UNITS: readonly { value: TenorUnit; label: string; seconds: bigint }[] = [
+  { value: "days", label: "Days", seconds: DAY },
+  { value: "hours", label: "Hours", seconds: 3_600n },
+  { value: "minutes", label: "Minutes", seconds: 60n },
+];
+
+export function tenorUnitSeconds(unit: TenorUnit): bigint {
+  return unit === "days" ? DAY : unit === "hours" ? 3_600n : 60n;
+}
+
+/** Whole-number input in `unit` -> exact seconds (bigint); undefined unless a positive integer. Days matches parseDays. */
+export function parseTenorValue(text: string, unit: TenorUnit): bigint | undefined {
+  const v = text.trim();
+  if (!/^\d{1,7}$/.test(v)) return undefined;
+  const n = BigInt(v);
+  return n > 0n ? n * tenorUnitSeconds(unit) : undefined;
+}
+
+/** Placeholder for the current bound in `unit`: the exact value when it divides evenly, otherwise empty. */
+export function tenorPlaceholder(seconds: bigint, unit: TenorUnit): string {
+  const u = tenorUnitSeconds(unit);
+  return seconds % u === 0n ? String(seconds / u) : "";
+}
+
+/**
+ * Tenor-bounds guard for the unit-aware inputs. Blank fields keep the current on-chain value.
+ * Mirrors the contract (min > 0, min <= max, max <= 3650 days) with field-specific messages, then defers to tenorGuard
+ * (admin check, "No changes to apply."). Returns the exact seconds that would be sent.
+ */
+export function tenorBoundsGuard(
+  isAdmin: boolean,
+  input: { minText: string; minUnit: TenorUnit; maxText: string; maxUnit: TenorUnit },
+  current: { min: bigint; max: bigint },
+): { guard: Guard; min: bigint | undefined; max: bigint | undefined } {
+  const min = input.minText.trim() === "" ? current.min : parseTenorValue(input.minText, input.minUnit);
+  const max = input.maxText.trim() === "" ? current.max : parseTenorValue(input.maxText, input.maxUnit);
+  if (!isAdmin) return { guard: tenorGuard(isAdmin, min, max, current), min, max };
+  if (min === undefined) return { guard: no("Min must be a whole number greater than 0."), min, max };
+  if (max === undefined) return { guard: no("Max must be a whole number greater than 0."), min, max };
+  if (max > MAX_TENOR_SECONDS) return { guard: no("Max must be at most 3650 days (10 years)."), min, max };
+  if (min > max) return { guard: no("Min must not exceed max."), min, max };
+  return { guard: tenorGuard(isAdmin, min, max, current), min, max };
+}
+
 /** C43: 0 < min <= max <= 3650 days. */
 export function tenorGuard(isAdmin: boolean, min: bigint | undefined, max: bigint | undefined, current: { min: bigint; max: bigint }): Guard {
   if (!isAdmin) return no("Requires DEFAULT_ADMIN on AssetOnboarding");

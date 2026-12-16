@@ -1,6 +1,6 @@
 import { ShieldAlert } from "lucide-react";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 
 const ROLES: { role: string; where: string; unlocks: string }[] = [
   { role: "OPERATOR_ROLE", where: "RWAAssetToken", unlocks: "Distribute cash flows, enter grace / cure / default, fund settlement, mark settled" },
@@ -18,22 +18,29 @@ export function AccessDenied({ address }: { address?: string }) {
     <Card>
       <CardHeader>
         <div className="flex items-center gap-2">
-          <ShieldAlert className="size-5 text-amber-400" />
-          <CardTitle>Access denied</CardTitle>
+          <ShieldAlert className="size-5 text-caution" aria-hidden />
+          <h2 className="text-base leading-6 font-semibold">Access denied</h2>
         </div>
-        <CardDescription>
+        <CardDescription className="max-w-[70ch]">
           The admin console is for operators, risk admins, issuers and compliance officers.
-          {address ? ` The connected wallet (${address}) holds none of these roles.` : ""} Connect a role-holding wallet
+          {address ? (
+            <>
+              {" "}The connected wallet (<span className="font-mono break-all">{address}</span>) holds none of these roles.
+            </>
+          ) : (
+            ""
+          )}{" "}
+          Connect a role-holding wallet
           (in the local demo, the deployer account holds all of them).
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <ul className="divide-y divide-border/60 text-sm">
+        <ul className="divide-y divide-border text-sm">
           {ROLES.map((r) => (
-            <li key={r.role} className="grid gap-1 py-2.5 sm:grid-cols-[13rem_1fr]">
+            <li key={r.role} className="grid gap-1 py-2.5 first:pt-0 last:pb-0 sm:grid-cols-[13rem_1fr]">
               <div>
                 <p className="font-medium">{r.role}</p>
-                <p className="text-xs text-muted-foreground">{r.where}</p>
+                <p className="text-[13px] leading-[18px] text-muted-foreground">{r.where}</p>
               </div>
               <p className="text-muted-foreground">{r.unlocks}</p>
             </li>

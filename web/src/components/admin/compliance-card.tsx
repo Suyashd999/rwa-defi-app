@@ -15,7 +15,7 @@ import { formatDate, shortHash } from "@/lib/format";
 import { pick, type CallResult } from "@/lib/multicall";
 import { POLL_MS } from "@/lib/query";
 
-import { ActionButton, AdminCard, KV, PreviewBox } from "./admin-ui";
+import { ActionButton, AdminCard, Col, DangerZone, KV, PreviewBox, Subsection, TwoCol } from "./admin-ui";
 import { DEFAULT_KYC_DAYS, kycExpiry, parseAddress, resolveClaimHash } from "./logic";
 import type { AdminChain } from "./use-admin-chain";
 
@@ -92,100 +92,104 @@ export function ComplianceCard({ roles, chain }: { roles: UseRoles; chain: Admin
       allowed={allowed}
       lockedReason="Requires KYC_ADMIN (setKYC) or DEFAULT_ADMIN (setSystem) on the ComplianceRegistry."
     >
-      <div className="space-y-1.5">
-        <Label htmlFor="kyc-addr">Address</Label>
-        <Input
-          id="kyc-addr"
-          placeholder="0x…"
-          spellCheck={false}
-          autoComplete="off"
-          value={addrText}
-          onChange={(e) => setAddrText(e.target.value)}
-          aria-invalid={addrText.trim() !== "" && !target ? true : undefined}
-        />
-        <Button type="button" size="xs" variant="secondary" disabled={!me} onClick={() => me && setAddrText(me)}>
-          Use my address
-        </Button>
-      </div>
+      <TwoCol>
+        <Col>
+          <div className="space-y-1.5">
+            <Label htmlFor="kyc-addr">Address</Label>
+            <Input
+              id="kyc-addr"
+              placeholder="0x…"
+              spellCheck={false}
+              autoComplete="off"
+              className="font-mono"
+              value={addrText}
+              onChange={(e) => setAddrText(e.target.value)}
+              aria-invalid={addrText.trim() !== "" && !target ? true : undefined}
+            />
+            <Button type="button" size="xs" variant="secondary" disabled={!me} onClick={() => me && setAddrText(me)}>
+              Use my address
+            </Button>
+          </div>
 
-      {target && (
-        <PreviewBox>
-          {!id ? (
-            <p className="text-xs text-muted-foreground">{q.isLoading ? "Loading identity…" : "Identity unavailable."}</p>
-          ) : (
-            <>
-              <KV
-                label="Verified now"
-                value={
-                  isVerified ? (
-                    <Badge className="bg-emerald-500/15 text-emerald-400">Yes</Badge>
-                  ) : (
-                    <Badge variant="destructive">No</Badge>
-                  )
-                }
-              />
-              <KV label="Verified flag" value={id[0] ? "true" : "false"} />
-              <KV label="System address" value={id[1] ? "true" : "false"} tone={id[1] ? "good" : undefined} />
-              <KV
-                label="Expires"
-                value={
-                  BigInt(id[2]) === 0n
-                    ? "—"
-                    : `${formatDate(BigInt(id[2]), { time: true })}${id[0] && BigInt(id[2]) < chain.now ? " (expired)" : ""}`
-                }
-                tone={id[0] && BigInt(id[2]) < chain.now && !id[1] ? "bad" : undefined}
-              />
-              <KV label="Claim hash" value={id[3] === `0x${"0".repeat(64)}` ? "—" : shortHash(id[3], 8)} />
-            </>
+          {target && (
+            <PreviewBox>
+              {!id ? (
+                <p className="text-[13px] leading-[18px] text-muted-foreground">{q.isLoading ? "Loading identity…" : "Identity unavailable."}</p>
+              ) : (
+                <>
+                  <KV
+                    label="Verified now"
+                    value={isVerified ? <Badge variant="positive">Yes</Badge> : <Badge variant="negative">No</Badge>}
+                  />
+                  <KV label="Verified flag" value={id[0] ? "true" : "false"} />
+                  <KV label="System address" value={id[1] ? "true" : "false"} tone={id[1] ? "good" : undefined} />
+                  <KV
+                    label="Expires"
+                    value={
+                      BigInt(id[2]) === 0n
+                        ? "—"
+                        : `${formatDate(BigInt(id[2]), { time: true })}${id[0] && BigInt(id[2]) < chain.now ? " (expired)" : ""}`
+                    }
+                    tone={id[0] && BigInt(id[2]) < chain.now && !id[1] ? "bad" : undefined}
+                  />
+                  <KV label="Claim hash" value={id[3] === `0x${"0".repeat(64)}` ? "—" : shortHash(id[3], 8)} />
+                </>
+              )}
+            </PreviewBox>
           )}
-        </PreviewBox>
-      )}
+        </Col>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor="kyc-days">Valid for (days)</Label>
-          <Input id="kyc-days" inputMode="numeric" value={days} disabled={!canKyc} onChange={(e) => setDays(e.target.value)} />
-          <p className="text-xs text-muted-foreground">
-            Expires {expiry !== undefined ? formatDate(expiry, { time: true }) : "—"}
-          </p>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="kyc-claim">Claim hash (optional)</Label>
-          <Input
-            id="kyc-claim"
-            placeholder="0x… (32 bytes) or free text"
-            spellCheck={false}
-            value={claim}
-            disabled={!canKyc}
-            onChange={(e) => setClaim(e.target.value)}
-          />
-          <p className="text-xs text-muted-foreground">Free text is keccak256-hashed. Empty = zero hash.</p>
-        </div>
-      </div>
+        <Col>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="kyc-days">Valid for (days)</Label>
+              <Input id="kyc-days" inputMode="numeric" value={days} disabled={!canKyc} onChange={(e) => setDays(e.target.value)} />
+              <p className="text-[13px] leading-[18px] text-muted-foreground">
+                Expires {expiry !== undefined ? formatDate(expiry, { time: true }) : "—"}
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="kyc-claim">Claim hash (optional)</Label>
+              <Input
+                id="kyc-claim"
+                placeholder="0x… (32 bytes) or free text"
+                spellCheck={false}
+                className="font-mono"
+                value={claim}
+                disabled={!canKyc}
+                onChange={(e) => setClaim(e.target.value)}
+              />
+              <p className="text-[13px] leading-[18px] text-muted-foreground">Free text is keccak256-hashed. Empty = zero hash.</p>
+            </div>
+          </div>
 
-      <div className="flex flex-wrap items-start gap-3">
-        <ActionButton onClick={() => setKyc(true)} reason={verifyReason} pending={isPending}>
-          Verify (setKYC)
-        </ActionButton>
-        <ActionButton variant="outline" onClick={() => setKyc(false)} reason={revokeReason} pending={isPending}>
+          <div className="flex flex-wrap items-start gap-3">
+            <ActionButton onClick={() => setKyc(true)} reason={verifyReason} pending={isPending}>
+              Verify (setKYC)
+            </ActionButton>
+          </div>
+
+          <Subsection
+            title="System addresses"
+            description="System addresses are always treated as verified (the lending vault is one). Applies to the address above."
+          >
+            <div className="flex flex-wrap items-start gap-3">
+              <ActionButton variant="secondary" onClick={() => setSystem(true)} reason={systemReason} pending={isPending}>
+                Mark as system
+              </ActionButton>
+            </div>
+          </Subsection>
+        </Col>
+      </TwoCol>
+
+      <DangerZone description="Both act on the address above.">
+        <ActionButton variant="destructive" onClick={() => setKyc(false)} reason={revokeReason} pending={isPending}>
           Revoke KYC
         </ActionButton>
-      </div>
-
-      <div className="space-y-2 border-t border-border/60 pt-4">
-        <p className="text-sm font-medium">System addresses</p>
-        <p className="text-xs text-muted-foreground">
-          System addresses are always treated as verified (the lending vault is one). Applies to the address above.
-        </p>
-        <div className="flex flex-wrap items-start gap-3">
-          <ActionButton variant="secondary" onClick={() => setSystem(true)} reason={systemReason} pending={isPending}>
-            Mark as system
-          </ActionButton>
-          <ActionButton variant="outline" onClick={() => setSystem(false)} reason={systemReason} pending={isPending}>
-            Remove system flag
-          </ActionButton>
-        </div>
-      </div>
+        <ActionButton variant="destructive" onClick={() => setSystem(false)} reason={systemReason} pending={isPending}>
+          Remove system flag
+        </ActionButton>
+      </DangerZone>
     </AdminCard>
   );
 }

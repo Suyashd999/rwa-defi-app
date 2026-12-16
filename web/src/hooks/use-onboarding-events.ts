@@ -40,7 +40,10 @@ import {
   blockTimestamps,
   byBlockAndIndex,
   chunk,
+  currentRevisionStartTimestamp,
+  firstSubmissionLowerBound,
   getLogsChunked,
+  scanStartBlock,
   topicOf,
   txSenders,
   type TopicFilter,
@@ -253,10 +256,11 @@ export function describeEvent(
 /* ------------------------------------------------------------ timeline */
 
 async function buildTimeline(
-  client: PublicClient, chainId: number, d: Deployment, onboarding: Address, app: Application,
+  client: PublicClient, chainId: number, d: Deployment, onboarding: Address, app: Application, all: readonly Application[],
 ): Promise<TimelineEntry[]> {
   const head = await client.getBlockNumber();
-  const from = BigInt(d.deployBlock);
+  // Public RPCs cap eth_getLogs at 200 blocks: start at the application's first submission when it is known.
+  const from = await scanStartBlock(client, chainId, BigInt(d.deployBlock), head, firstSubmissionLowerBound(app, all));
   const events = await fetchAppEvents(client, onboarding, [app.id], from, head);
   if (app.token) events.push(...(await fetchTokenEvents(client, d, app.token, from, head)));
   events.sort(byBlockAndIndex);
@@ -301,11 +305,12 @@ export function useApplicationTimeline(id: bigint | undefined): {
   const { onboarding, chainId, isDeployed } = useOnboardingAddresses();
   const client = usePublicClient({ chainId });
   const { application: app } = useApplication(id);
+  const { applications } = useApplications();
   const q = useQuery({
     queryKey: ["onboarding-timeline", chainId, onboarding, String(id), app?.state, app?.revision, app?.token],
     enabled: isDeployed && !!client && !!app,
     refetchInterval: EVENTS_POLL_MS,
-    queryFn: () => buildTimeline(client as PublicClient, chainId, deployment, onboarding as Address, app as Application),
+    queryFn: () => buildTimeline(client as PublicClient, chainId, deployment, onboarding as Address, app as Application, applications),
   });
   return {
     entries: q.data ?? [],
@@ -322,6 +327,7 @@ export function usePriorOutcomes(ids: bigint[]): { outcomes: Map<bigint, PriorOu
   const { deployment } = useDeployment();
   const { onboarding, chainId, isDeployed } = useOnboardingAddresses();
   const client = usePublicClient({ chainId });
+  const { byId, applications } = useApplications();
   const key = ids.map(String).join(",");
   const q = useQuery({
     queryKey: ["onboarding-prior-outcomes", chainId, onboarding, key],
@@ -330,7 +336,16 @@ export function usePriorOutcomes(ids: bigint[]): { outcomes: Map<bigint, PriorOu
     queryFn: async () => {
       const c = client as PublicClient;
       const head = await c.getBlockNumber();
-      const events = (await fetchAppEvents(c, onboarding as Address, ids, BigInt(deployment.deployBlock), head)).sort(byBlockAndIndex);
+      // Earliest first-submission bound across the ids; any unknown id means we cannot narrow.
+      const bounds = ids.map((i) => {
+        const a = byId.get(i);
+        return a ? firstSubmissionLowerBound(a, applications) : undefined;
+      });
+      const earliest = bounds.every((b) => b !== undefined)
+        ? bounds.reduce<bigint | undefined>((m, b) => (m === undefined || (b as bigint) < m ? (b as bigint) : m), undefined)
+        : undefined;
+      const from = await scanStartBlock(c, chainId, BigInt(deployment.deployBlock), head, earliest);
+      const events = (await fetchAppEvents(c, onboarding as Address, ids, from, head)).sort(byBlockAndIndex);
       const out = new Map<bigint, PriorOutcome>();
       for (const id of ids) {
         const mine = events.filter((e) => e.args.id === id);
@@ -370,7 +385,9 @@ export function useDisputeReason(app: Application | undefined): string | undefin
     queryFn: async () => {
       const c = client as PublicClient;
       const head = await c.getBlockNumber();
-      const events = await fetchAppEvents(c, onboarding as Address, [(app as Application).id], BigInt(deployment.deployBlock), head);
+      // The dispute of the current revision can only follow the latest submit of that revision.
+      const from = await scanStartBlock(c, chainId, BigInt(deployment.deployBlock), head, currentRevisionStartTimestamp(app as Application));
+      const events = await fetchAppEvents(c, onboarding as Address, [(app as Application).id], from, head);
       const hit = events
         .filter((e) => e.eventName === "DebtorDisputed" && Number(e.args.revision) === (app as Application).revision)
         .sort(byBlockAndIndex)

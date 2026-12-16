@@ -75,33 +75,32 @@ export function OrderBook({ listings, isLoading, error, assetOf, account, focusA
   const me = account.address?.toLowerCase();
 
   return (
-    <Card>
+    <Card className="gap-4">
       <CardHeader>
         <CardTitle>Order book</CardTitle>
-        <CardDescription>
+        <CardDescription className="max-w-[70ch]">
           Peer-to-peer listings, settled atomically in USDC. Both sides must be KYC-verified. Listings whose seller no
           longer holds or has approved enough tokens are hidden.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-3 px-0">
         {isLoading && visible.length === 0 ? (
-          <Skeleton className="h-28 w-full" />
+          <div className="px-(--card-spacing)"><Skeleton className="h-28 w-full" /></div>
         ) : error && visible.length === 0 ? (
-          <p className="text-sm text-red-400">Could not load listings: {error.message.split("\n")[0]}</p>
+          <p className="px-(--card-spacing) text-sm text-negative">Could not load listings: {error.message.split("\n")[0]}</p>
         ) : visible.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">No open listings. Create one below.</p>
+          <p className="px-(--card-spacing) py-6 text-center text-sm text-muted-foreground">No open listings. Create one from the Sell tab.</p>
         ) : (
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>#</TableHead>
-                <TableHead>Asset</TableHead>
-                <TableHead>Seller</TableHead>
+                <TableHead className="pl-(--card-spacing)">Asset</TableHead>
+                <TableHead className="hidden md:table-cell">Seller</TableHead>
                 <TableHead className="text-right">Remaining</TableHead>
                 <TableHead className="text-right">Price</TableHead>
                 <TableHead className="text-right">vs fair value</TableHead>
                 <TableHead className="text-right">Total</TableHead>
-                <TableHead />
+                <TableHead className="sticky right-0 bg-muted pr-(--card-spacing) text-right border-l border-border shadow-[-8px_0_8px_-8px_rgb(16_24_40/0.12)]">Buy</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -115,32 +114,35 @@ export function OrderBook({ listings, isLoading, error, assetOf, account, focusA
                   <TableRow
                     key={l.id.toString()}
                     data-testid={`listing-${l.id.toString()}`}
-                    className={cn(blocked && "opacity-60")}
+                    className={cn(blocked && "bg-muted/30 text-muted-foreground")}
                   >
-                    <TableCell className="text-muted-foreground">{l.id.toString()}</TableCell>
-                    <TableCell className="font-medium">
+                    <TableCell className="pl-(--card-spacing) font-medium">
                       {asset?.symbol || l.assetKey || shortAddr(l.asset)}
-                      {asset?.provenance && (
-                        <span className="block text-xs font-normal text-muted-foreground">{asset.provenance.workOrderRef}</span>
-                      )}
+                      <span className="block text-xs font-normal text-muted-foreground">
+                        Listing #{l.id.toString()}
+                        {asset?.provenance && <> · {asset.provenance.workOrderRef}</>}
+                      </span>
                     </TableCell>
-                    <TableCell>
-                      {own ? <Badge variant="secondary">You</Badge> : <span title={l.seller}>{shortAddr(l.seller)}</span>}
+                    <TableCell className="hidden md:table-cell">
+                      {own ? <Badge variant="neutral">You</Badge> : <span className="font-mono text-xs" title={l.seller}>{shortAddr(l.seller)}</span>}
                     </TableCell>
                     <TableCell className="text-right tabular-nums">{formatToken(l.remaining, 2)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{formatUsdc(l.pricePerToken, 4)}</TableCell>
+                    <TableCell className="text-right font-medium tabular-nums">{formatUsdc(l.pricePerToken, 4)}</TableCell>
                     <TableCell
                       className={cn(
-                        "text-right tabular-nums",
-                        premium !== undefined && premium < 0n && "text-emerald-400",
-                        premium !== undefined && premium > 0n && "text-amber-400",
+                        "text-right font-medium tabular-nums",
+                        premium !== undefined && premium < 0n && "text-positive",
+                        premium !== undefined && premium > 0n && "text-caution",
                       )}
                       title={fair === undefined ? "Fair value unavailable (stale price)" : undefined}
                     >
                       {signedBps(premium)}
+                      <span className="block text-xs font-normal text-muted-foreground">
+                        {fair === undefined ? "no fair value" : `fair ${formatUsdc(fair, 4)}`}
+                      </span>
                     </TableCell>
                     <TableCell className="text-right tabular-nums">{formatUsdc(buyCost(l.remaining, l.pricePerToken))}</TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="sticky right-0 bg-card pr-(--card-spacing) text-right border-l border-border shadow-[-8px_0_8px_-8px_rgb(16_24_40/0.12)]">
                       {blocked ? (
                         <div className="flex flex-col items-end gap-1">
                           <Tooltip>
@@ -151,17 +153,20 @@ export function OrderBook({ listings, isLoading, error, assetOf, account, focusA
                             </TooltipTrigger>
                             <TooltipContent>{blocked}</TooltipContent>
                           </Tooltip>
-                          <DisabledReason reason={blocked} className="max-w-56 text-right" />
+                          <DisabledReason reason={blocked} className="max-w-32 text-right whitespace-normal sm:max-w-56" />
                         </div>
                       ) : (
-                        <Button
-                          size="sm"
-                          disabled={own || !account.isConnected}
-                          title={reason}
-                          onClick={() => setBuyingId(l.id)}
-                        >
-                          Buy
-                        </Button>
+                        <div className="flex flex-col items-end gap-1">
+                          <Button
+                            size="sm"
+                            disabled={own || !account.isConnected}
+                            title={reason}
+                            onClick={() => setBuyingId(l.id)}
+                          >
+                            Buy
+                          </Button>
+                          {reason && <DisabledReason reason={reason} className="max-w-28 text-right whitespace-normal sm:max-w-40" />}
+                        </div>
                       )}
                     </TableCell>
                   </TableRow>
@@ -174,6 +179,7 @@ export function OrderBook({ listings, isLoading, error, assetOf, account, focusA
           <Button
             variant="ghost"
             size="sm"
+            className="mx-(--card-spacing)"
             aria-expanded={showStale}
             onClick={() => setShowStale((v) => !v)}
           >

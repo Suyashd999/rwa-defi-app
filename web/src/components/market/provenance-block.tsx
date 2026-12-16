@@ -14,7 +14,7 @@ import { displayStage } from "@/lib/onboarding";
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="grid grid-cols-[8.5rem_1fr] items-start gap-2">
-      <dt className="text-xs uppercase tracking-wide text-muted-foreground">{label}</dt>
+      <dt className="text-xs leading-5 font-medium text-muted-foreground">{label}</dt>
       <dd className="min-w-0 text-sm">{children}</dd>
     </div>
   );
@@ -34,9 +34,9 @@ export function ProvenanceBlock({
   const approvedAt = app && app.state !== "WrittenOff" ? provenance.approvedAt : undefined;
 
   return (
-    <section aria-label="Provenance" data-testid="provenance" className="space-y-2 rounded-lg border border-border/60 p-3">
+    <section aria-label="Provenance" data-testid="provenance" className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Provenance</p>
+        <p className="text-[13px] leading-[18px] font-medium text-muted-foreground">Provenance</p>
         {stage ? <AppStageBadge stage={stage} /> : isLoading ? <Skeleton className="h-5 w-20" /> : null}
       </div>
       <dl className="space-y-1.5">
@@ -52,7 +52,7 @@ export function ProvenanceBlock({
           <AddressLabel address={provenance.validator} />
         </Row>
         <Row label="Application">
-          <Link href={`/journey/${id}`} className="text-emerald-400 hover:underline">
+          <Link href={`/journey/${id}`} className="text-primary hover:underline">
             #{id} · {provenance.workOrderRef}
           </Link>
           {app && <span className="ml-2 text-xs text-muted-foreground">face {formatUsdc(app.faceAmount)}</span>}
@@ -75,7 +75,7 @@ export function ProvenanceBlock({
           <DocumentLink hash={provenance.documentHash} showVerify label="Open document" />
         </Row>
       </dl>
-      <p className="text-xs text-muted-foreground">Dates are chain time.</p>
+      <p className="text-[13px] leading-[18px] text-muted-foreground">Dates are chain time.</p>
     </section>
   );
 }

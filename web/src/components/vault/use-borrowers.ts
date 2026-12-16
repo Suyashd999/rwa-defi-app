@@ -3,19 +3,17 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useReadContracts, usePublicClient } from "wagmi";
-import { getAbiItem, getAddress, type Address, type PublicClient } from "viem";
+import { encodeEventTopics, getAbiItem, getAddress, parseEventLogs, type Address, type PublicClient } from "viem";
 
 import { defiLendingVaultAbi } from "@/abi";
 import { ASSET_KEYS, type AssetKey } from "@/lib/assets";
+import { getLogsChunked } from "@/lib/logs";
 import { pick, type CallResult, type ReadCall } from "@/lib/multicall";
 import { POLL_MS } from "@/lib/query";
 import { useDeployment } from "@/hooks/use-deployment";
 
-/** Public RPCs (Base Sepolia) reject eth_getLogs ranges above 10k blocks. */
-const CHUNK = 9_000n;
-const PARALLEL = 4;
-
 const borrowedEvent = getAbiItem({ abi: defiLendingVaultAbi, name: "Borrowed" });
+const borrowedTopic = encodeEventTopics({ abi: [borrowedEvent] })[0];
 
 export type BorrowerRow = {
   /** seed asset key; null for onboarded work-order tokens */
@@ -41,20 +39,6 @@ type Pair = { key: AssetKey | null; asset: Address; user: Address };
 type Cache = { scannedTo: bigint; pairs: Map<string, Pair> };
 const caches = new Map<string, Cache>();
 
-async function mapLimit<T, R>(items: readonly T[], limit: number, fn: (t: T) => Promise<R>): Promise<R[]> {
-  const out: R[] = new Array(items.length);
-  let next = 0;
-  await Promise.all(
-    Array.from({ length: Math.min(limit, items.length) }, async () => {
-      while (next < items.length) {
-        const i = next++;
-        out[i] = await fn(items[i] as T);
-      }
-    }),
-  );
-  return out;
-}
-
 /**
  * Discover borrowers from `Borrowed` events (deployBlock -> head, incremental), then multicall
  * positions / debtOf / healthFactor for each unique (asset, user).
@@ -77,18 +61,17 @@ export function useBorrowers(): UseBorrowers {
       }
       if (head > cache.scannedTo) {
         const from = cache.scannedTo + 1n;
-        const spans: Array<[bigint, bigint]> = [];
-        for (let s = from; s <= head; s += CHUNK) spans.push([s, s + CHUNK - 1n > head ? head : s + CHUNK - 1n]);
-        const logs = (
-          await mapLimit(spans, PARALLEL, ([fromBlock, toBlock]) =>
-            (client as PublicClient).getLogs({
-              address: deployment.DefiLendingVault,
-              event: borrowedEvent,
-              fromBlock,
-              toBlock,
-            }),
-          )
-        ).flat();
+        // getLogsChunked adapts to the RPC's block-range limit (Base Sepolia: 200); same event, same decoding as getLogs({ event }).
+        const logs = parseEventLogs({
+          abi: [borrowedEvent],
+          strict: false,
+          logs: await getLogsChunked(client as PublicClient, {
+            address: deployment.DefiLendingVault,
+            topics: [borrowedTopic],
+            fromBlock: from,
+            toBlock: head,
+          }),
+        });
         const pairs = new Map(cache.pairs);
         for (const log of logs) {
           const { asset, user, usdc } = log.args;

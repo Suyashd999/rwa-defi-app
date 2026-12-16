@@ -11,11 +11,11 @@ import {
 import { cn } from "@/lib/utils";
 
 export const TONE_CLASSES: Record<StageTone, string> = {
-  neutral: "bg-secondary text-secondary-foreground",
-  amber: "bg-amber-500/15 text-amber-400",
-  emerald: "bg-emerald-500/15 text-emerald-400",
-  red: "bg-red-500/15 text-red-400",
-  muted: "bg-muted text-muted-foreground",
+  neutral: "border-border bg-muted text-foreground",
+  amber: "border-caution-border bg-caution-soft text-caution",
+  emerald: "border-positive-border bg-positive-soft text-positive",
+  red: "border-negative-border bg-negative-soft text-negative",
+  muted: "border-transparent bg-muted text-muted-foreground",
 };
 
 /** Display stage (spec 6.1) with its colour. */
@@ -33,10 +33,21 @@ const STATE_TONES: Record<AppState, StageTone> = {
   WrittenOff: "red", Expired: "muted",
 };
 
-/** Raw on-chain state. Stable test hook: `data-testid="app-state"` with the AppState name as text. */
-export function AppStateBadge({ state, className }: { state: AppState; className?: string }) {
+const squash = (text: string) => text.replace(/\s+/g, "").toLowerCase();
+
+/**
+ * Raw on-chain state. Stable test hook: `data-testid="app-state"` with the AppState name as text.
+ * Pass the card's display `stage` to avoid a visual duplicate: when both read the same word
+ * ("WrittenOff" vs "Written off") the state badge stays in the DOM but is visually hidden.
+ */
+export function AppStateBadge({ state, stage, className }: { state: AppState; stage?: DisplayStage; className?: string }) {
+  const duplicate = stage !== undefined && squash(stage) === squash(state);
   return (
-    <Badge data-testid="app-state" title={APP_STATE_LABELS[state]} className={cn(TONE_CLASSES[STATE_TONES[state]], className)}>
+    <Badge
+      data-testid="app-state"
+      title={APP_STATE_LABELS[state]}
+      className={cn(TONE_CLASSES[STATE_TONES[state]], duplicate && "sr-only", className)}
+    >
       {state}
     </Badge>
   );

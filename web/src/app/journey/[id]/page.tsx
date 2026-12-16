@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { JourneyDetail } from "@/components/journey/journey-detail";
+import { PageHeader } from "@/components/page-header";
 
 export const metadata: Metadata = { title: "Journey · RWA Vault" };
 
@@ -10,10 +11,10 @@ export default async function JourneyDetailPage({ params }: { params: Promise<{ 
   const valid = /^[1-9][0-9]{0,18}$/.test(id);
   return (
     <section className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{valid ? `Journey #${id}` : "Journey"}</h1>
-        <p className="text-sm text-muted-foreground">Timeline, possible next steps and provenance of one work order.</p>
-      </header>
+      <PageHeader
+        title={valid ? `Journey #${id}` : "Journey"}
+        description="Timeline, possible next steps and provenance of one work order."
+      />
       <JourneyDetail idText={id} />
     </section>
   );

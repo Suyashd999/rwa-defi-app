@@ -17,8 +17,8 @@ import { issuerStatusFromCode, type OnboardingConfig, type RawIssuerProfile } fr
 import type { BaseGuardCtx, GuardResult } from "@/lib/onboarding-guards";
 import { POLL_MS } from "@/lib/query";
 
-import { AdminCard, KV, PreviewBox } from "../admin-ui";
-import { DAY, parseAccount, parseDays, systemAddressGuard, tenorGuard } from "../onboarding-logic";
+import { AdminCard, Col, DangerZone, KV, PreviewBox, TwoCol } from "../admin-ui";
+import { TENOR_UNITS, parseAccount, systemAddressGuard, tenorBoundsGuard, tenorPlaceholder, type TenorUnit } from "../onboarding-logic";
 
 const NEED_ADMIN: GuardResult = { ok: false, reason: "Requires DEFAULT_ADMIN on AssetOnboarding" };
 
@@ -32,6 +32,8 @@ export function SettingsCard({ base, config }: { base: BaseGuardCtx; config: Onb
   const [limitText, setLimitText] = useState("");
   const [minText, setMinText] = useState("");
   const [maxText, setMaxText] = useState("");
+  const [minUnit, setMinUnit] = useState<TenorUnit>("days");
+  const [maxUnit, setMaxUnit] = useState<TenorUnit>("days");
 
   const limit = parseUsdc(limitText);
   const limitGuard: GuardResult = !isAdmin
@@ -46,9 +48,13 @@ export function SettingsCard({ base, config }: { base: BaseGuardCtx; config: Onb
             ? { ok: false, reason: "No changes to apply." }
             : { ok: true };
 
-  const min = minText.trim() === "" ? config?.minTenor : parseDays(minText);
-  const max = maxText.trim() === "" ? config?.maxTenor : parseDays(maxText);
-  const tGuard: GuardResult = !config ? { ok: false, reason: "Loading…" } : tenorGuard(isAdmin, min, max, { min: config.minTenor, max: config.maxTenor });
+  // Inputs are converted to exact seconds (bigint) before the setTenorBounds(min, max) call.
+  const tenor = config
+    ? tenorBoundsGuard(isAdmin, { minText, minUnit, maxText, maxUnit }, { min: config.minTenor, max: config.maxTenor })
+    : undefined;
+  const min = tenor?.min;
+  const max = tenor?.max;
+  const tGuard: GuardResult = !tenor ? { ok: false, reason: "Loading…" } : tenor.guard;
 
   const pauseGuard: GuardResult = !isAdmin ? NEED_ADMIN : !config ? { ok: false, reason: "Loading…" } : { ok: true };
 
@@ -61,83 +67,98 @@ export function SettingsCard({ base, config }: { base: BaseGuardCtx; config: Onb
       allowed={isAdmin}
       lockedReason="Requires DEFAULT_ADMIN on AssetOnboarding."
     >
-      <PreviewBox>
-        <KV
-          label="Onboarding"
-          value={config ? <Badge className={config.paused ? "bg-red-500/15 text-red-400" : "bg-emerald-500/15 text-emerald-400"}>{config.paused ? "Paused" : "Running"}</Badge> : "…"}
-        />
-        <KV label="Default exposure limit" value={config ? formatUsdc(config.defaultExposureLimit) : "…"} />
-        <KV label="Tenor bounds" value={config ? `${formatDuration(config.minTenor)} – ${formatDuration(config.maxTenor)}` : "…"} />
-        <KV label="Servicer (future tokens)" value={config ? <AddressLabel address={config.servicer} /> : "…"} />
-        <KV label="Token admin (future tokens)" value={config ? <AddressLabel address={config.tokenAdmin} /> : "…"} />
-      </PreviewBox>
+      <TwoCol>
+        <Col>
+          <PreviewBox>
+            <KV
+              label="Onboarding"
+              value={config ? <Badge variant={config.paused ? "negative" : "positive"}>{config.paused ? "Paused" : "Running"}</Badge> : "…"}
+            />
+            <KV label="Default exposure limit" value={config ? formatUsdc(config.defaultExposureLimit) : "…"} />
+            <KV label="Tenor bounds" value={config ? `${formatDuration(config.minTenor)} – ${formatDuration(config.maxTenor)}` : "…"} />
+            <KV label="Servicer (future tokens)" value={config ? <AddressLabel address={config.servicer} /> : "…"} />
+            <KV label="Token admin (future tokens)" value={config ? <AddressLabel address={config.tokenAdmin} /> : "…"} />
+          </PreviewBox>
 
-      <div className="space-y-1.5">
-        <Label htmlFor={limitId}>Default exposure limit (USDC)</Label>
-        <div className="flex flex-wrap items-start gap-2">
-          <Input id={limitId} className="max-w-48" inputMode="decimal" placeholder={config ? formatUsdc(config.defaultExposureLimit, 0) : ""} value={limitText} onChange={(e) => setLimitText(e.target.value)} />
-          <GuardedButton
-            guard={limitGuard}
+          <div className="space-y-1.5">
+            <Label htmlFor={limitId}>Default exposure limit (USDC)</Label>
+            <div className="flex flex-wrap items-start gap-2">
+              <Input id={limitId} className="max-w-48" inputMode="decimal" placeholder={config ? formatUsdc(config.defaultExposureLimit, 0) : ""} value={limitText} onChange={(e) => setLimitText(e.target.value)} />
+              <GuardedButton
+                guard={limitGuard}
+                isPending={actions.isPending}
+                onClick={async () => {
+                  if (limit !== undefined && (await actions.setDefaultExposureLimit(limit))) setLimitText("");
+                }}
+              >
+                Set default limit
+              </GuardedButton>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <p className="text-sm font-medium">Tenor bounds (chain time)</p>
+            <div className="flex flex-wrap items-start gap-2">
+              <div className="space-y-1">
+                <Label htmlFor={minId} className="text-xs text-muted-foreground">Min</Label>
+                <div className="flex gap-1.5">
+                  <Input id={minId} className="w-24" inputMode="numeric" placeholder={config ? tenorPlaceholder(config.minTenor, minUnit) : ""} value={minText} onChange={(e) => setMinText(e.target.value)} />
+                  <TenorUnitSelect label="Min unit" value={minUnit} onChange={setMinUnit} />
+                </div>
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor={maxId} className="text-xs text-muted-foreground">Max</Label>
+                <div className="flex gap-1.5">
+                  <Input id={maxId} className="w-24" inputMode="numeric" placeholder={config ? tenorPlaceholder(config.maxTenor, maxUnit) : ""} value={maxText} onChange={(e) => setMaxText(e.target.value)} />
+                  <TenorUnitSelect label="Max unit" value={maxUnit} onChange={setMaxUnit} />
+                </div>
+              </div>
+              <div className="pt-5">
+                <GuardedButton
+                  guard={tGuard}
+                  isPending={actions.isPending}
+                  onClick={async () => {
+                    if (min !== undefined && max !== undefined && (await actions.setTenorBounds(min, max))) {
+                      setMinText("");
+                      setMaxText("");
+                    }
+                  }}
+                >
+                  Set tenor bounds
+                </GuardedButton>
+              </div>
+            </div>
+          </div>
+        </Col>
+
+        <Col>
+          <SystemAddressField
+            kind="servicer"
+            label="Servicer address"
+            note="Receives OPERATOR_ROLE on tokens created from now on."
+            current={config?.servicer}
+            isAdmin={isAdmin}
             isPending={actions.isPending}
-            onClick={async () => {
-              if (limit !== undefined && (await actions.setDefaultExposureLimit(limit))) setLimitText("");
-            }}
-          >
-            Set default limit
-          </GuardedButton>
-        </div>
-      </div>
+            onSet={(a) => actions.setServicer(a)}
+            buttonLabel="Set servicer"
+          />
+          <SystemAddressField
+            kind="tokenAdmin"
+            label="Token admin address"
+            note="Applies to tokens created from now on; use the Roles card for existing tokens."
+            current={config?.tokenAdmin}
+            isAdmin={isAdmin}
+            isPending={actions.isPending}
+            onSet={(a) => actions.setTokenAdmin(a)}
+            buttonLabel="Set token admin"
+          />
+        </Col>
+      </TwoCol>
 
-      <div className="space-y-1.5">
-        <p className="text-sm font-medium">Tenor bounds (days, chain time)</p>
-        <div className="flex flex-wrap items-start gap-2">
-          <div className="space-y-1">
-            <Label htmlFor={minId} className="text-xs text-muted-foreground">Min</Label>
-            <Input id={minId} className="w-24" inputMode="numeric" placeholder={config ? String(config.minTenor / DAY) : ""} value={minText} onChange={(e) => setMinText(e.target.value)} />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor={maxId} className="text-xs text-muted-foreground">Max</Label>
-            <Input id={maxId} className="w-24" inputMode="numeric" placeholder={config ? String(config.maxTenor / DAY) : ""} value={maxText} onChange={(e) => setMaxText(e.target.value)} />
-          </div>
-          <div className="pt-5">
-            <GuardedButton
-              guard={tGuard}
-              isPending={actions.isPending}
-              onClick={async () => {
-                if (min !== undefined && max !== undefined && (await actions.setTenorBounds(min, max))) {
-                  setMinText("");
-                  setMaxText("");
-                }
-              }}
-            >
-              Set tenor bounds
-            </GuardedButton>
-          </div>
-        </div>
-      </div>
-
-      <SystemAddressField
-        kind="servicer"
-        label="Servicer address"
-        note="Receives OPERATOR_ROLE on tokens created from now on."
-        current={config?.servicer}
-        isAdmin={isAdmin}
-        isPending={actions.isPending}
-        onSet={(a) => actions.setServicer(a)}
-        buttonLabel="Set servicer"
-      />
-      <SystemAddressField
-        kind="tokenAdmin"
-        label="Token admin address"
-        note="Applies to tokens created from now on; use the Roles card for existing tokens."
-        current={config?.tokenAdmin}
-        isAdmin={isAdmin}
-        isPending={actions.isPending}
-        onSet={(a) => actions.setTokenAdmin(a)}
-        buttonLabel="Set token admin"
-      />
-
-      <div className="space-y-1.5">
+      <DangerZone
+        title="Emergency pause"
+        description="While paused: withdraw, dispute, pay, release, cancel, expire, reconcile and write-off still work."
+      >
         <GuardedButton
           guard={pauseGuard}
           isPending={actions.isPending}
@@ -146,11 +167,23 @@ export function SettingsCard({ base, config }: { base: BaseGuardCtx; config: Onb
         >
           {config?.paused ? "Unpause onboarding" : "Pause onboarding"}
         </GuardedButton>
-        <p className="text-xs text-muted-foreground">
-          While paused: withdraw, dispute, pay, release, cancel, expire, reconcile and write-off still work.
-        </p>
-      </div>
+      </DangerZone>
     </AdminCard>
+  );
+}
+
+function TenorUnitSelect({ label, value, onChange }: { label: string; value: TenorUnit; onChange: (u: TenorUnit) => void }) {
+  return (
+    <select
+      aria-label={label}
+      value={value}
+      onChange={(e) => onChange(e.target.value as TenorUnit)}
+      className="h-9 rounded-lg border border-input bg-card px-2 text-sm shadow-xs outline-none focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring"
+    >
+      {TENOR_UNITS.map((u) => (
+        <option key={u.value} value={u.value}>{u.label}</option>
+      ))}
+    </select>
   );
 }
 
@@ -177,7 +210,7 @@ function SystemAddressField({
       <div className="flex flex-wrap items-start gap-2">
         <Input
           id={id}
-          className="max-w-md"
+          className="max-w-md font-mono"
           placeholder={current ?? "0x…"}
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -195,7 +228,7 @@ function SystemAddressField({
           {buttonLabel}
         </GuardedButton>
       </div>
-      <p className="text-xs text-muted-foreground">{note}</p>
+      <p className="text-[13px] leading-[18px] text-muted-foreground">{note}</p>
     </div>
   );
 }

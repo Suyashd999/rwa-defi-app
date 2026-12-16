@@ -7,6 +7,8 @@ import {
 import { createConfig, http } from "wagmi";
 import { baseSepolia, foundry } from "wagmi/chains";
 
+import { installActiveAccountOverride } from "@/config/active-account";
+
 /** Optional: WalletConnect Cloud project id. App works without it (injected wallets only). */
 const projectId = process.env.NEXT_PUBLIC_WC_PROJECT_ID?.trim() || undefined;
 
@@ -44,3 +46,6 @@ export const wagmiConfig = createConfig({
   },
   ssr: true,
 });
+
+// Lets the header switcher pick among the wallet's permitted accounts without opening the wallet (see active-account.ts).
+installActiveAccountOverride(wagmiConfig);

@@ -7,11 +7,16 @@ import { defiLendingVaultAbi } from "@/abi";
 import { AssetStatusBadge } from "@/components/asset-status-badge";
 import { HfGauge } from "@/components/hf-gauge";
 import { TokenAmountInput } from "@/components/token-amount-input";
+import { TriangleAlertIcon } from "lucide-react";
+
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { UseAccountData } from "@/hooks/use-account-data";
 import { useDeployment } from "@/hooks/use-deployment";
 import { useApproveAndSend, useTx } from "@/hooks/use-tx";
 import { formatBps, formatToken, formatUsdc, parseUnitsStrict, TOKEN_DECIMALS, USDC_DECIMALS } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { liquidationPrice, ltvBps, withdrawableCollateral } from "@/lib/risk";
 
 import type { DividendInputs } from "./use-dividend-preview";
@@ -29,11 +34,11 @@ type CardProps = {
   dividends: DividendInputs | undefined;
 };
 
-function Metric({ label, children }: { label: string; children: React.ReactNode }) {
+function Metric({ label, children, danger }: { label: string; children: React.ReactNode; danger?: boolean }) {
   return (
-    <div>
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="font-semibold tabular-nums">{children}</p>
+    <div className="min-w-0">
+      <p className="text-xs leading-4 font-medium text-muted-foreground">{label}</p>
+      <p className={cn("truncate font-semibold tabular-nums", danger && "text-negative")}>{children}</p>
     </div>
   );
 }
@@ -60,31 +65,42 @@ export function PositionCard({ asset, acct, account, dividends }: CardProps) {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-5">
           <Metric label="Collateral">
             {formatToken(acct.collateral)} {symbol}
           </Metric>
           <Metric label="Debt">{formatUsdc(acct.debt)}</Metric>
-          <Metric label="LTV">{!hasDebt ? "0.00%" : formatBps(ltv)}</Metric>
+          <Metric label="LTV" danger={hasDebt && ltv !== undefined && ltv > cfg.maxLtvBps}>
+            {!hasDebt ? "0.00%" : formatBps(ltv)}
+          </Metric>
           <Metric label="Liquidation price">
             {liq === undefined || !hasDebt ? "—" : `${formatUsdc(liq, 4)}`}
           </Metric>
-          <div>
-            <p className="text-xs text-muted-foreground">Health factor</p>
+          <div className="col-span-2 min-w-0 sm:col-span-1">
+            <p className="text-xs leading-4 font-medium text-muted-foreground">Health factor</p>
             <HfGauge hf={acct.healthFactor} compact className="mt-1" />
           </div>
         </div>
 
         {fv === undefined && (
-          <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs text-amber-300">
-            {STALE_MESSAGE(symbol)} Repaying and claiming dividends still work.
-          </p>
+          <Alert variant="caution">
+            <TriangleAlertIcon />
+            <AlertDescription>{STALE_MESSAGE(symbol)} Repaying and claiming dividends still work.</AlertDescription>
+          </Alert>
         )}
 
-        <div className="grid gap-5 lg:grid-cols-2">
-          <RepayForm asset={asset} acct={acct} account={account} />
-          <WithdrawCollateralForm asset={asset} acct={acct} account={account} />
-        </div>
+        <Tabs defaultValue="repay" className="border-t border-border pt-4">
+          <TabsList className="w-full sm:w-fit">
+            <TabsTrigger value="repay">Repay</TabsTrigger>
+            <TabsTrigger value="withdraw">Withdraw collateral</TabsTrigger>
+          </TabsList>
+          <TabsContent value="repay" keepMounted className="max-w-xl pt-3">
+            <RepayForm asset={asset} acct={acct} account={account} />
+          </TabsContent>
+          <TabsContent value="withdraw" keepMounted className="max-w-xl pt-3">
+            <WithdrawCollateralForm asset={asset} acct={acct} account={account} />
+          </TabsContent>
+        </Tabs>
 
         <DividendBox asset={asset} acct={acct} user={account.address} dividends={dividends} />
 
@@ -132,8 +148,7 @@ function RepayForm({ asset, acct, account }: Omit<CardProps, "dividends">) {
   else if (balance < acct.debt) allReason = `USDC balance ${formatUsdc(balance)} is below the debt ${formatUsdc(acct.debt)}. Repay a partial amount or get USDC from the faucet`;
 
   return (
-    <div className="space-y-3 rounded-lg border p-3">
-      <p className="text-sm font-medium">Repay</p>
+    <div className="space-y-3">
       <TokenAmountInput
         value={text}
         onChange={(t) => setText(t)}
@@ -151,9 +166,9 @@ function RepayForm({ asset, acct, account }: Omit<CardProps, "dividends">) {
           Repay all
         </ActionButton>
       </div>
-      <p className="text-xs text-muted-foreground">
-        “Repay all” sends debt + 0.1% because interest keeps accruing until the transaction lands; the vault only pulls
-        what is owed.
+      <p className="text-[13px] leading-[18px] text-muted-foreground">
+        “Repay all” sends debt + 0.1% to cover interest accruing until the transaction lands; the vault only pulls what
+        is owed.
       </p>
     </div>
   );
@@ -194,8 +209,7 @@ function WithdrawCollateralForm({ asset, acct, account }: Omit<CardProps, "divid
   };
 
   return (
-    <div className="space-y-3 rounded-lg border p-3">
-      <p className="text-sm font-medium">Withdraw collateral</p>
+    <div className="space-y-3">
       <TokenAmountInput
         value={text}
         onChange={(t) => setText(t)}
@@ -211,7 +225,7 @@ function WithdrawCollateralForm({ asset, acct, account }: Omit<CardProps, "divid
       <ActionButton onClick={run} reason={reason} pending={isPending}>
         Withdraw collateral
       </ActionButton>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-[13px] leading-[18px] text-muted-foreground">
         Limited so debt stays within max LTV. The token transfer back to you requires an active KYC.
       </p>
     </div>
@@ -260,13 +274,12 @@ function DividendBox({
   const claimable = acct.divClaimable + (acct.collateral > 0n ? preview.toClaimable : 0n);
 
   return (
-    <div className="space-y-3 rounded-lg border p-3">
+    <div className="space-y-3 border-t border-border pt-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="max-w-xl space-y-1">
-          <p className="text-sm font-medium">Dividends on locked collateral</p>
-          <p className="text-xs text-muted-foreground">
-            Coupons paid on {symbol} locked in the vault are collected by the vault and applied to your debt first
-            (auto-repay). Anything left over becomes claimable USDC. Anyone can trigger a sync.
+          <p className="text-sm leading-5 font-semibold">Dividends on locked collateral</p>
+          <p className="text-[13px] leading-[18px] text-muted-foreground">
+            Coupons on locked {symbol} repay your debt first; the rest becomes claimable USDC. Anyone can trigger a sync.
           </p>
         </div>
         <div className="grid grid-cols-3 gap-4 text-right">
@@ -316,8 +329,8 @@ function SettleBox({ asset, acct, user }: { asset: VaultAsset; acct: VaultAccoun
     });
 
   return (
-    <div className="space-y-3 rounded-lg border border-sky-500/40 bg-sky-500/5 p-3">
-      <p className="text-sm font-medium">{symbol} has settled: redeem collateral at par</p>
+    <div className="space-y-3 rounded-lg border border-info-border bg-info-soft p-4">
+      <p className="text-sm leading-5 font-semibold text-info">{symbol} has settled: redeem collateral at par</p>
       <div className="space-y-1">
         <PreviewRow label={`Redeem ${formatToken(acct.collateral)} ${symbol} at ${formatUsdc(asset.faceValuePerToken, 4)}`}>
           {formatUsdc(p.paid)}

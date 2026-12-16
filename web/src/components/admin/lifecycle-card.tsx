@@ -10,7 +10,7 @@ import { useDeployment } from "@/hooks/use-deployment";
 import { useApproveAndSend, useTx } from "@/hooks/use-tx";
 import { formatDate, formatDuration, formatUsdc, toInputString } from "@/lib/format";
 
-import { ActionButton, AdminCard, KV, PreviewBox, Warn } from "./admin-ui";
+import { ActionButton, AdminCard, Col, DangerZone, KV, PreviewBox, Subsection, TwoCol, Warn } from "./admin-ui";
 import { settleBlockers, settlementRequired, settlementShortfall } from "./logic";
 import type { AssetCardProps } from "./types";
 
@@ -98,33 +98,88 @@ export function LifecycleCard({ asset, roles, chain }: AssetCardProps) {
       allowed={allowed}
       lockedReason={`Requires OPERATOR_ROLE on ${asset.symbol}.`}
     >
-      <PreviewBox>
-        <KV label="Status" value={<AssetStatusBadge status={status} />} />
-        <KV
-          label="Grace ends"
-          value={
-            status === 1
-              ? graceLeft > 0n
-                ? `in ${formatDuration(graceLeft)}`
-                : "elapsed: can default"
-              : "—"
-          }
-          tone={status === 1 && graceLeft === 0n ? "bad" : status === 1 ? "warn" : undefined}
-        />
-        <KV
-          label="Maturity"
-          value={neverMatures ? "Never" : maturityLeft > 0n ? `in ${formatDuration(maturityLeft)}` : "Reached"}
-          tone={!neverMatures && maturityLeft === 0n ? "good" : undefined}
-        />
-      </PreviewBox>
+      <TwoCol>
+        <Col>
+          <Subsection title="Grace and cure" description="Move an Active asset into grace, or cure it back while grace is running.">
+            <PreviewBox>
+              <KV label="Status" value={<AssetStatusBadge status={status} />} />
+              <KV
+                label="Grace ends"
+                value={
+                  status === 1
+                    ? graceLeft > 0n
+                      ? `in ${formatDuration(graceLeft)}`
+                      : "elapsed: can default"
+                    : "—"
+                }
+                tone={status === 1 && graceLeft === 0n ? "bad" : status === 1 ? "warn" : undefined}
+              />
+              <KV
+                label="Maturity"
+                value={neverMatures ? "Never" : maturityLeft > 0n ? `in ${formatDuration(maturityLeft)}` : "Reached"}
+                tone={!neverMatures && maturityLeft === 0n ? "good" : undefined}
+              />
+            </PreviewBox>
+            <div className="flex flex-wrap items-start gap-3">
+              <ActionButton variant="outline" onClick={() => void call("enterGrace", "Enter grace:")} reason={graceReason} pending={pending}>
+                Enter grace
+              </ActionButton>
+              <ActionButton variant="outline" onClick={() => void call("cure", "Cure")} reason={cureReason} pending={pending}>
+                Cure
+              </ActionButton>
+            </div>
+            {status === 2 && <Warn tone="bad">Defaulted: fair value is now face × (1 − LGD) regardless of PD.</Warn>}
+          </Subsection>
+        </Col>
 
-      <div className="flex flex-wrap items-start gap-3">
-        <ActionButton variant="outline" onClick={() => void call("enterGrace", "Enter grace:")} reason={graceReason} pending={pending}>
-          Enter grace
-        </ActionButton>
-        <ActionButton variant="outline" onClick={() => void call("cure", "Cure")} reason={cureReason} pending={pending}>
-          Cure
-        </ActionButton>
+        <Col>
+          <Subsection title="Settlement funding">
+            <PreviewBox>
+              <KV label="Owed at par (supply × face)" value={formatUsdc(required)} />
+              <KV label="Settlement pool" value={formatUsdc(asset.settlementPool)} />
+              <KV label="Shortfall" value={formatUsdc(shortfall)} tone={shortfall > 0n ? "warn" : "good"} />
+            </PreviewBox>
+            <TokenAmountInput
+              label="Fund settlement pool"
+              value={text}
+              onChange={(t, p) => {
+                setText(t);
+                setAmount(p);
+              }}
+              decimals={6}
+              max={chain.usdcBalance}
+              maxLabel="USDC balance"
+              symbol="USDC"
+              disabled={!allowed}
+            />
+            <div className="flex flex-wrap items-start gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={!allowed || shortfall === 0n}
+                onClick={() => {
+                  setAmount(shortfall);
+                  setText(toInputString(shortfall, 6));
+                }}
+              >
+                Fill shortfall ({formatUsdc(shortfall)})
+              </Button>
+            </div>
+            {status === 3 && <Warn tone="info">Already Settled: extra funding only tops up the redemption pool.</Warn>}
+            <div className="flex flex-wrap items-start gap-3">
+              <ActionButton onClick={fund} reason={fundReason} pending={pending}>
+                Approve &amp; fund
+              </ActionButton>
+              <ActionButton onClick={() => void call("markSettled", "Mark settled:")} reason={settleReason} pending={pending}>
+                Mark settled
+              </ActionButton>
+            </div>
+          </Subsection>
+        </Col>
+      </TwoCol>
+
+      <DangerZone description="Only available once the grace period has elapsed.">
         <ActionButton
           variant="destructive"
           onClick={() => void call("markDefaulted", "Mark defaulted:")}
@@ -133,53 +188,7 @@ export function LifecycleCard({ asset, roles, chain }: AssetCardProps) {
         >
           Mark defaulted
         </ActionButton>
-      </div>
-      {status === 2 && <Warn tone="bad">Defaulted: fair value is now face × (1 − LGD) regardless of PD.</Warn>}
-
-      <div className="space-y-3 border-t border-border/60 pt-4">
-        <p className="text-sm font-medium">Settlement funding</p>
-        <PreviewBox>
-          <KV label="Owed at par (supply × face)" value={formatUsdc(required)} />
-          <KV label="Settlement pool" value={formatUsdc(asset.settlementPool)} />
-          <KV label="Shortfall" value={formatUsdc(shortfall)} tone={shortfall > 0n ? "warn" : "good"} />
-        </PreviewBox>
-        <TokenAmountInput
-          label="Fund settlement pool"
-          value={text}
-          onChange={(t, p) => {
-            setText(t);
-            setAmount(p);
-          }}
-          decimals={6}
-          max={chain.usdcBalance}
-          maxLabel="USDC balance"
-          symbol="USDC"
-          disabled={!allowed}
-        />
-        <div className="flex flex-wrap items-start gap-2">
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={!allowed || shortfall === 0n}
-            onClick={() => {
-              setAmount(shortfall);
-              setText(toInputString(shortfall, 6));
-            }}
-          >
-            Fill shortfall ({formatUsdc(shortfall)})
-          </Button>
-        </div>
-        {status === 3 && <Warn tone="info">Already Settled: extra funding only tops up the redemption pool.</Warn>}
-        <div className="flex flex-wrap items-start gap-3">
-          <ActionButton onClick={fund} reason={fundReason} pending={pending}>
-            Approve &amp; fund
-          </ActionButton>
-          <ActionButton onClick={() => void call("markSettled", "Mark settled:")} reason={settleReason} pending={pending}>
-            Mark settled
-          </ActionButton>
-        </div>
-      </div>
+      </DangerZone>
     </AdminCard>
   );
 }

@@ -4,9 +4,12 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
 import { defiLendingVaultAbi } from "@/abi";
+import { TriangleAlertIcon } from "lucide-react";
+
 import { AssetStatusBadge } from "@/components/asset-status-badge";
 import { HfGauge } from "@/components/hf-gauge";
 import { TokenAmountInput } from "@/components/token-amount-input";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { UseAccountData } from "@/hooks/use-account-data";
@@ -162,7 +165,7 @@ export function BorrowPanel({ account, vaultAssets }: { account: UseAccountData;
                 type="button"
                 variant={active ? "secondary" : "outline"}
                 aria-pressed={active}
-                className={cn("h-auto flex-col items-start gap-1 py-2", active && "ring-1 ring-emerald-500/50")}
+                className={cn("h-auto min-w-0 flex-col items-start gap-1 py-2", active && "ring-1 ring-primary/50")}
                 disabled={isPending}
                 onClick={() => {
                   setKey(k);
@@ -174,7 +177,7 @@ export function BorrowPanel({ account, vaultAssets }: { account: UseAccountData;
                   <span className="font-semibold">{vaultAssetLabel(a)}</span>
                   {a && <AssetStatusBadge status={a.status} />}
                 </span>
-                <span className="text-xs font-normal text-muted-foreground">
+                <span className="max-w-full truncate text-xs font-normal text-muted-foreground">
                   {a ? (a.fairValue !== undefined ? `${formatUsdc(a.fairValue, 4)} · LTV ${formatBps(a.config.maxLtvBps, 0)}` : "Price stale") : "…"}
                 </span>
               </Button>
@@ -183,32 +186,39 @@ export function BorrowPanel({ account, vaultAssets }: { account: UseAccountData;
         </div>
 
         {stale && (
-          <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs text-amber-300">
-            {STALE_MESSAGE(symbol)}
-          </p>
+          <Alert variant="caution">
+            <TriangleAlertIcon />
+            <AlertDescription>{STALE_MESSAGE(symbol)}</AlertDescription>
+          </Alert>
         )}
         {asset && asset.status === 1 && (
-          <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs text-amber-300">
-            {onboarded
-              ? "In grace period: may default; fair value would drop to face x (1 - LGD)"
-              : `${symbol} is in its grace period: the issuer has missed a payment. Fair value may drop if it defaults.`}
-          </p>
+          <Alert variant="caution">
+            <TriangleAlertIcon />
+            <AlertDescription>
+              {onboarded
+                ? "In grace period: may default; fair value would drop to face x (1 - LGD)"
+                : `${symbol} is in its grace period: the issuer has missed a payment. Fair value may drop if it defaults.`}
+            </AlertDescription>
+          </Alert>
         )}
         {overdue && (
-          <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs text-amber-300">
-            Past due date and unpaid: the fair value no longer discounts time (about face x (1 - PD x LGD)) although
-            payment has not arrived; borrowing against it is risky
-          </p>
+          <Alert variant="caution">
+            <TriangleAlertIcon />
+            <AlertDescription>
+              Past due and unpaid: fair value is now about face x (1 - PD x LGD) and no longer discounts time. Borrowing
+              against it is risky.
+            </AlertDescription>
+          </Alert>
         )}
 
-        <div className="grid grid-cols-2 gap-3 rounded-lg bg-muted/40 p-3 text-sm">
-          <div>
-            <p className="text-xs text-muted-foreground">Existing collateral</p>
-            <p className="font-semibold tabular-nums">{formatToken(acct?.collateral)} {symbol}</p>
+        <div className="grid grid-cols-2 gap-3 border-t border-border pt-4 text-sm">
+          <div className="min-w-0">
+            <p className="text-xs leading-4 font-medium text-muted-foreground">Existing collateral</p>
+            <p className="truncate font-semibold tabular-nums">{formatToken(acct?.collateral)} {symbol}</p>
           </div>
-          <div>
-            <p className="text-xs text-muted-foreground">Existing debt</p>
-            <p className="font-semibold tabular-nums">{formatUsdc(acct?.debt)}</p>
+          <div className="min-w-0">
+            <p className="text-xs leading-4 font-medium text-muted-foreground">Existing debt</p>
+            <p className="truncate font-semibold tabular-nums">{formatUsdc(acct?.debt)}</p>
           </div>
         </div>
 
@@ -233,27 +243,31 @@ export function BorrowPanel({ account, vaultAssets }: { account: UseAccountData;
             symbol="USDC"
             disabled={isPending}
           />
-          <p className="mt-1 text-[11px] text-muted-foreground">
-            MAX = remaining headroom (after the collateral above), limited by pool cash, with a 0.1% interest margin.
+          <p className="mt-1.5 max-w-[70ch] text-[13px] leading-[18px] text-muted-foreground">
+            MAX = remaining headroom after the collateral above, capped by pool cash, with a 0.1% interest margin.
           </p>
         </div>
 
-        <div className="space-y-1.5 rounded-lg border p-3">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Position after this transaction</p>
-          <PreviewRow label="Total collateral">{prev ? `${formatToken(prev.collateral)} ${symbol}` : "—"}</PreviewRow>
-          <PreviewRow label="Collateral value">{formatUsdc(prev?.collateralValue)}</PreviewRow>
-          <PreviewRow label="Max borrow (total)">{formatUsdc(prev?.maxBorrowTotal)}</PreviewRow>
-          <PreviewRow label="Total debt">{formatUsdc(prev?.debt)}</PreviewRow>
-          <PreviewRow label={`LTV (max ${formatBps(cfg?.maxLtvBps, 0)})`} tone={ltvTone}>
-            {prev?.debt === 0n ? "0.00%" : formatBps(prev?.ltvBps)}
-          </PreviewRow>
-          <PreviewRow label="Liquidation price (HF = 1)">
-            {prev?.liqPrice === undefined ? "—" : prev.debt === 0n ? "—" : `${formatUsdc(prev.liqPrice, 4)} / token`}
-          </PreviewRow>
-          <PreviewRow label="Fair value now">{fv === undefined ? "Stale" : `${formatUsdc(fv, 4)} / token`}</PreviewRow>
-          <div className="pt-1">
-            <p className="mb-1 text-xs text-muted-foreground">Resulting health factor</p>
+        <div className="space-y-3 border-t border-border pt-4">
+          <p className="text-sm leading-5 font-semibold">Position after this transaction</p>
+          <div className="space-y-1.5">
+            <p className="text-xs leading-4 font-medium text-muted-foreground">Resulting health factor</p>
             <HfGauge hf={prev?.hf} />
+          </div>
+          <div className="space-y-1.5 border-t border-border pt-3">
+            <PreviewRow label={`LTV (max ${formatBps(cfg?.maxLtvBps, 0)})`} tone={ltvTone}>
+              {prev?.debt === 0n ? "0.00%" : formatBps(prev?.ltvBps)}
+            </PreviewRow>
+            <PreviewRow label="Liquidation price (HF = 1)">
+              {prev?.liqPrice === undefined ? "—" : prev.debt === 0n ? "—" : `${formatUsdc(prev.liqPrice, 4)} / token`}
+            </PreviewRow>
+            <PreviewRow label="Total debt">{formatUsdc(prev?.debt)}</PreviewRow>
+          </div>
+          <div className="space-y-1.5 border-t border-border pt-3">
+            <PreviewRow label="Total collateral">{prev ? `${formatToken(prev.collateral)} ${symbol}` : "—"}</PreviewRow>
+            <PreviewRow label="Collateral value">{formatUsdc(prev?.collateralValue)}</PreviewRow>
+            <PreviewRow label="Max borrow (total)">{formatUsdc(prev?.maxBorrowTotal)}</PreviewRow>
+            <PreviewRow label="Fair value now">{fv === undefined ? "Stale" : `${formatUsdc(fv, 4)} / token`}</PreviewRow>
           </div>
         </div>
 

@@ -82,13 +82,13 @@ export function ApproveDialog({
           </DialogHeader>
 
           {params && (
-            <dl className="grid grid-cols-3 gap-2 rounded-lg border bg-muted/30 p-3 text-xs">
+            <dl className="grid grid-cols-3 gap-3 rounded-lg bg-muted p-3 text-sm">
               {([
                 ["PD", params.pdBps], ["LGD", params.lgdBps], ["Discount rate", params.discountRateBps],
                 ["Max LTV", params.maxLtvBps], ["Liq. threshold", params.liqThresholdBps], ["Liq. bonus", params.liqBonusBps],
               ] as const).map(([k, v]) => (
                 <div key={k}>
-                  <dt className="text-muted-foreground">{k}</dt>
+                  <dt className="text-xs font-medium text-muted-foreground">{k}</dt>
                   <dd className="font-medium tabular-nums">{formatBps(v)}</dd>
                 </div>
               ))}
@@ -100,14 +100,14 @@ export function ApproveDialog({
               <input
                 id={checkId}
                 type="checkbox"
-                className="mt-0.5 size-4 accent-emerald-500"
+                className="mt-0.5 size-4 accent-primary"
                 checked={verified}
                 onChange={(e) => setVerified(e.target.checked)}
                 aria-describedby={`${checkId}-help`}
               />
               <span>
                 Debtor identity verified off-chain
-                <span id={`${checkId}-help`} className="block text-xs text-muted-foreground">
+                <span id={`${checkId}-help`} className="block text-[13px] leading-[18px] text-muted-foreground">
                   Debtor confirmation alone does not prove the debtor is a real, independent company (testnet self-attest).
                 </span>
               </span>
@@ -124,11 +124,11 @@ export function ApproveDialog({
                 placeholder="e.g. Called Summit AP desk at the registry phone number; PO confirmed"
                 aria-label="Debtor check note"
                 aria-invalid={verified && note.length > 0 && (note.trim() === "" || bytes > MAX_NOTE_LENGTH) ? true : undefined}
-                className="w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
+                className="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm shadow-xs transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring aria-invalid:border-destructive disabled:opacity-50"
               />
-              <div className="flex justify-between gap-2 text-xs text-muted-foreground">
+              <div className="flex justify-between gap-3 text-[13px] leading-[18px] text-muted-foreground">
                 <span>{PUBLIC_NOTE_WARNING}</span>
-                <span className={bytes > MAX_NOTE_LENGTH ? "text-red-400" : undefined}>
+                <span className={bytes > MAX_NOTE_LENGTH ? "text-negative" : undefined}>
                   {bytes}/{MAX_NOTE_LENGTH}
                 </span>
               </div>

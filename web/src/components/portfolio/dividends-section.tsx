@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { defiLendingVaultAbi, rWAAssetTokenAbi } from "@/abi";
@@ -10,6 +10,7 @@ import { useDeployment } from "@/hooks/use-deployment";
 import { formatUsdc } from "@/lib/format";
 
 import type { DividendRow, PortfolioSummary } from "./compute";
+import { TABLE_EDGE } from "./metric";
 
 function ClaimCell({
   amount,
@@ -24,7 +25,7 @@ function ClaimCell({
 }) {
   return (
     <div className="flex items-center justify-end gap-3">
-      <span className={amount > 0n ? "font-semibold tabular-nums text-emerald-400" : "tabular-nums text-muted-foreground"}>
+      <span className={amount > 0n ? "font-semibold tabular-nums text-positive" : "tabular-nums text-muted-foreground"}>
         {formatUsdc(amount)}
       </span>
       <Button size="sm" variant={amount > 0n ? "default" : "outline"} disabled={amount === 0n || pending} onClick={onClaim} aria-label={label}>
@@ -55,15 +56,25 @@ export function DividendsSection({ summary, loading }: { summary: PortfolioSumma
     });
 
   return (
-    <Card>
+    <Card size="sm">
       <CardHeader>
         <CardTitle>Dividends</CardTitle>
-        <CardDescription>
+        <CardDescription className="max-w-[70ch]">
           Wallet dividends are paid by the token. Dividends earned on collateral first repay your loan; the remainder is
           claimable from the vault.
         </CardDescription>
+        {!loading && (
+          <CardAction>
+            <span className="text-[13px] text-muted-foreground">
+              Claimable now{" "}
+              <span className={summary.claimable > 0n ? "font-semibold tabular-nums text-positive" : "tabular-nums"}>
+                {formatUsdc(summary.claimable)}
+              </span>
+            </span>
+          </CardAction>
+        )}
       </CardHeader>
-      <CardContent>
+      <CardContent className={TABLE_EDGE}>
         {loading ? (
           <Skeleton className="h-24 w-full" />
         ) : (
@@ -78,7 +89,7 @@ export function DividendsSection({ summary, loading }: { summary: PortfolioSumma
             <TableBody>
               {summary.dividends.map((d) => (
                 <TableRow key={d.address}>
-                  <TableCell className="font-medium">{d.symbol}</TableCell>
+                  <TableCell className="font-medium text-foreground">{d.symbol}</TableCell>
                   <TableCell>
                     <ClaimCell
                       amount={d.tokenClaimable}

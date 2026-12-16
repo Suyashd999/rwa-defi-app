@@ -13,8 +13,8 @@ export function PricingExplainer({ asset, now }: { asset: Omit<AssetInfo, "key">
     const age = asset.spot.updatedAt > 0n && now > asset.spot.updatedAt ? now - asset.spot.updatedAt : 0n;
     return (
       <Box>
-        <p className="font-mono text-xs">FairValue = spot price (≤ maxPriceAge old)</p>
-        <p className="text-xs text-muted-foreground">
+        <p className="font-mono text-xs text-foreground">FairValue = spot price (≤ maxPriceAge old)</p>
+        <p className="text-[13px] leading-[18px] text-muted-foreground">
           Spot price {formatUsdc(asset.spot.usdPerToken, 2)} per token
           {asset.spot.updatedAt > 0n && <>, pushed {formatDuration(age)} ago</>}. Valid for{" "}
           {formatDuration(config.maxPriceAge)} after each push; an older price is stale and the asset cannot be priced
@@ -28,8 +28,8 @@ export function PricingExplainer({ asset, now }: { asset: Omit<AssetInfo, "key">
     // Chain time not loaded yet (useNowSeconds never falls back to the browser clock).
     return (
       <Box>
-        <p className="font-mono text-xs">FairValue = Face × (1 − PD × LGD) / (1 + r × t/365)</p>
-        <p className="text-xs text-muted-foreground">Loading chain time</p>
+        <p className="font-mono text-xs text-foreground">FairValue = Face × (1 − PD × LGD) / (1 + r × t/365)</p>
+        <p className="text-[13px] leading-[18px] text-muted-foreground">Loading chain time</p>
       </Box>
     );
   }
@@ -50,22 +50,22 @@ export function PricingExplainer({ asset, now }: { asset: Omit<AssetInfo, "key">
 
   return (
     <Box>
-      <p className="font-mono text-xs">FairValue = Face × (1 − PD × LGD) / (1 + r × t/365)</p>
+      <p className="font-mono text-xs text-foreground">FairValue = Face × (1 − PD × LGD) / (1 + r × t/365)</p>
       {settled ? (
-        <p className="text-xs text-muted-foreground">Settled: the asset redeems at face value ({formatUsdc(asset.faceValuePerToken, 4)}).</p>
+        <p className="text-[13px] leading-[18px] text-muted-foreground">Settled: the asset redeems at face value ({formatUsdc(asset.faceValuePerToken, 4)}).</p>
       ) : (
         <>
-          <p className="font-mono text-xs text-muted-foreground">
+          <p className="font-mono text-xs break-words text-muted-foreground">
             = ${f4(face)} × (1 − {formatBps(pdBps)} × {formatBps(config.lgdBps)}) / (1 + {formatBps(config.discountRateBps)} ×{" "}
             {days.toFixed(2)}/365)
           </p>
-          <p className="font-mono text-xs text-muted-foreground">
+          <p className="font-mono text-xs break-words text-muted-foreground">
             = ${f4(face)} × {f4(survival)} / {f4(timeDiscount)} ={" "}
             <span className="font-semibold text-foreground">
               {asset.fairValue !== undefined ? formatUsdc(asset.fairValue, 4) : "—"}
             </span>
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[13px] leading-[18px] text-muted-foreground">
             PD = probability of default, LGD = loss given default, r = annual discount rate, t = days to maturity
             {secs === 0 && " (matured: t = 0)"}.{defaulted && " Defaulted assets use PD = 100%."}
           </p>
@@ -77,9 +77,9 @@ export function PricingExplainer({ asset, now }: { asset: Omit<AssetInfo, "key">
 
 function Box({ children }: { children: React.ReactNode }) {
   return (
-    <div className="space-y-1 rounded-lg bg-muted/40 p-3">
-      <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        <Info className="size-3.5" /> How we price this
+    <div className="space-y-1.5">
+      <p className="flex items-center gap-1.5 text-[13px] leading-[18px] font-medium text-muted-foreground">
+        <Info className="size-3.5" aria-hidden /> How we price this
       </p>
       {children}
     </div>

@@ -11,7 +11,10 @@ import {
   roleRevokeGuard,
   servicingStatus,
   systemAddressGuard,
+  parseTenorValue,
+  tenorBoundsGuard,
   tenorGuard,
+  tenorPlaceholder,
   type RoleCheckInput,
 } from "./onboarding-logic";
 
@@ -116,5 +119,51 @@ describe("servicingStatus (chain time)", () => {
     expect(servicingStatus({ ...app, state: "Repaid" }, undefined, 9_000n).text).toBe("Settled");
     expect(servicingStatus({ ...app, state: "WrittenOff" }, undefined, 9_000n).text).toBe("Written off");
     expect(servicingStatus(app, { status: 0, graceEndsAt: 0n }, undefined).text).toBe("Loading chain time");
+  });
+});
+
+describe("tenor bounds with units", () => {
+  const cur = { min: 86_400n, max: 365n * 86_400n };
+  const g = (minText: string, minUnit: "days" | "hours" | "minutes", maxText = "", maxUnit: "days" | "hours" | "minutes" = "days", admin = true) =>
+    tenorBoundsGuard(admin, { minText, minUnit, maxText, maxUnit }, cur);
+
+  it("converts units to exact seconds", () => {
+    expect(parseTenorValue("10", "minutes")).toBe(600n);
+    expect(parseTenorValue("1", "minutes")).toBe(60n);
+    expect(parseTenorValue("2", "hours")).toBe(7_200n);
+    expect(parseTenorValue("7", "days")).toBe(parseDays("7"));
+    expect(parseTenorValue("0", "minutes")).toBeUndefined();
+    expect(parseTenorValue("1.5", "hours")).toBeUndefined();
+    expect(parseTenorValue("", "days")).toBeUndefined();
+  });
+  it("lowers the minimum to 10 minutes / 60 seconds", () => {
+    const a = g("10", "minutes");
+    expect(r(a.guard)).toBe("OK");
+    expect([a.min, a.max]).toEqual([600n, cur.max]);
+    const b = g("1", "minutes");
+    expect(r(b.guard)).toBe("OK");
+    expect(b.min).toBe(60n);
+  });
+  it("mirrors the contract bounds", () => {
+    expect(r(g("0", "minutes").guard)).toBe("Min must be a whole number greater than 0.");
+    expect(r(g("2", "days", "1", "days").guard)).toBe("Min must not exceed max.");
+    expect(r(g("90", "minutes", "1", "hours").guard)).toBe("Min must not exceed max.");
+    expect(r(g("", "days", "3651", "days").guard)).toBe("Max must be at most 3650 days (10 years).");
+    expect(r(g("", "days", "3650", "days").guard)).toBe("OK");
+    expect(r(g("", "days", "5256001", "minutes").guard)).toBe("Max must be at most 3650 days (10 years).");
+    expect(r(g("x", "days").guard)).toBe("Min must be a whole number greater than 0.");
+  });
+  it("keeps the default days path: blank / unchanged -> No changes to apply.", () => {
+    expect(r(g("", "days").guard)).toBe("No changes to apply.");
+    expect(r(g("1", "days", "365", "days").guard)).toBe("No changes to apply.");
+    expect(r(g("2", "days", "30", "days").guard)).toBe("OK");
+  });
+  it("requires admin", () => {
+    expect(r(g("10", "minutes", "", "days", false).guard)).toBe("Requires DEFAULT_ADMIN on AssetOnboarding");
+  });
+  it("placeholders show exact values only", () => {
+    expect(tenorPlaceholder(86_400n, "days")).toBe("1");
+    expect(tenorPlaceholder(600n, "minutes")).toBe("10");
+    expect(tenorPlaceholder(600n, "days")).toBe("");
   });
 });

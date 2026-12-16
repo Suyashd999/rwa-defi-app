@@ -93,14 +93,14 @@ export function LendPanel({ account }: { account: UseAccountData }) {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid grid-cols-2 gap-3 rounded-lg bg-muted/40 p-3 text-sm">
+        <div className="grid grid-cols-2 gap-3 border-b border-border pb-4 text-sm">
           <div>
-            <p className="text-xs text-muted-foreground">Your deposit</p>
-            <p className="text-lg font-semibold tabular-nums">{formatUsdc(userValue)}</p>
+            <p className="text-xs leading-4 font-medium text-muted-foreground">Your deposit</p>
+            <p className="text-xl leading-7 font-semibold tabular-nums">{formatUsdc(userValue)}</p>
           </div>
           <div>
-            <p className="text-xs text-muted-foreground">Vault shares</p>
-            <p className="text-lg font-semibold tabular-nums">{fmtShares(userShares)}</p>
+            <p className="text-xs leading-4 font-medium text-muted-foreground">Vault shares</p>
+            <p className="text-xl leading-7 font-semibold tabular-nums">{fmtShares(userShares)}</p>
           </div>
         </div>
 
@@ -121,7 +121,7 @@ export function LendPanel({ account }: { account: UseAccountData }) {
               symbol="USDC"
               disabled={busy}
             />
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <PreviewRow label="Wallet balance">{formatUsdc(account.usdc.balance)}</PreviewRow>
               <PreviewRow label="Shares minted">{supplyAmt ? fmtShares(expectedShares) : "—"}</PreviewRow>
             </div>
@@ -141,7 +141,7 @@ export function LendPanel({ account }: { account: UseAccountData }) {
               symbol="USDC"
               disabled={busy || userShares === 0n}
             />
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <PreviewRow label="Cash available in pool">{formatUsdc(cash)}</PreviewRow>
               <PreviewRow label="Shares burned">{shareAmt ? fmtShares(shareAmt) : "—"}</PreviewRow>
               <PreviewRow label="You receive">{shareAmt ? formatUsdc(receive) : "—"}</PreviewRow>
@@ -154,7 +154,7 @@ export function LendPanel({ account }: { account: UseAccountData }) {
                 Withdraw all
               </ActionButton>
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-[13px] leading-[18px] text-muted-foreground">
               Amounts convert to shares at the current exchange rate (rounded down); “Withdraw all” redeems every share.
             </p>
           </TabsContent>

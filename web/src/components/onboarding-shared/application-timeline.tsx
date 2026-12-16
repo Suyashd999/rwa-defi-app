@@ -12,9 +12,9 @@ import { cn } from "@/lib/utils";
 
 const DOT: Record<TimelineEntry["tone"], string> = {
   neutral: "bg-muted-foreground",
-  good: "bg-emerald-400",
-  warn: "bg-amber-400",
-  bad: "bg-red-400",
+  good: "bg-positive",
+  warn: "bg-caution",
+  bad: "bg-negative",
 };
 
 /** Chronological journey entries: action, actor persona, note, chain time, tx link. `compact` shows the last 3. */
@@ -90,7 +90,7 @@ function branchOf(e: TimelineEntry): { label: string; tone: "warn" | "bad" } | u
 const TERMINAL = new Set(["Rejected", "Withdrawn", "Cancelled", "Expired", "Repaid", "WrittenOff"]);
 
 /**
- * Horizontal stepper Submitted -> ... -> Repaid. Reached steps are emerald with chain time, the current step
+ * Horizontal stepper Submitted -> ... -> Repaid. Reached steps are positive with chain time, the current step
  * pulses, branch outcomes (Changes requested, Disputed, Rejected, ..., Liquidated) hang off the step where they
  * happened. "Due" is reached from chain time once the due date passes.
  */
@@ -132,9 +132,9 @@ export function JourneyStepper({ app, entries, className }: { app: Application; 
             <div className="flex items-center gap-1">
               <span
                 className={cn(
-                  "flex size-5 items-center justify-center rounded-full border text-[10px]",
-                  done ? "border-emerald-400 bg-emerald-500/20 text-emerald-400" : "border-border text-muted-foreground",
-                  current && "animate-pulse border-emerald-400",
+                  "flex size-5 items-center justify-center rounded-full border text-xs",
+                  done ? "border-positive-border bg-positive-soft text-positive" : "border-border text-muted-foreground",
+                  current && "animate-pulse border-positive",
                 )}
                 aria-current={current ? "step" : undefined}
               >
@@ -142,9 +142,9 @@ export function JourneyStepper({ app, entries, className }: { app: Application; 
               </span>
               <span className={cn("text-xs", done ? "text-foreground" : "text-muted-foreground")}>{s}</span>
             </div>
-            {ts !== undefined && <span className="pl-6 text-[10px] text-muted-foreground">{formatDate(ts, { time: true })}</span>}
+            {ts !== undefined && <span className="pl-6 text-xs text-muted-foreground">{formatDate(ts, { time: true })}</span>}
             {(branches.get(i) ?? []).map((b) => (
-              <span key={b.key} className={cn("ml-6 rounded px-1.5 text-[10px]", b.tone === "bad" ? "bg-red-500/15 text-red-400" : "bg-amber-500/15 text-amber-400")}>
+              <span key={b.key} className={cn("ml-6 rounded-md px-1.5 text-xs", b.tone === "bad" ? "bg-negative-soft text-negative" : "bg-caution-soft text-caution")}>
                 {b.label}
               </span>
             ))}

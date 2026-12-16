@@ -138,12 +138,12 @@ function BuyForm({
         }}
       />
 
-      <dl className="space-y-1 rounded-lg bg-muted/40 p-3 text-sm">
-        <div className="flex justify-between">
+      <dl className="space-y-1.5 rounded-lg bg-muted/50 p-3 text-sm">
+        <div className="flex items-baseline justify-between gap-3">
           <dt className="text-muted-foreground">Cost (rounded up)</dt>
-          <dd className="font-medium tabular-nums">{cost !== undefined ? formatUsdc(cost, 6) : "—"}</dd>
+          <dd className="text-base font-semibold tabular-nums">{cost !== undefined ? formatUsdc(cost, 6) : "—"}</dd>
         </div>
-        <div className="flex justify-between">
+        <div className="flex justify-between gap-3">
           <dt className="text-muted-foreground">Your USDC</dt>
           <dd className="tabular-nums">{formatUsdc(usdcBalance)}</dd>
         </div>
@@ -158,7 +158,7 @@ function BuyForm({
       </dl>
 
       {blocker && (
-        <p className="text-xs text-amber-400" role="status">
+        <p className="text-[13px] leading-[18px] text-muted-foreground" role="status">
           {blocker}{" "}
           {!isOwn && isConnected && !kyc?.isVerified && (
             <Link href="/onboarding" className="underline underline-offset-2">

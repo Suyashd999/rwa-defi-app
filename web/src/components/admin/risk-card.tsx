@@ -11,7 +11,7 @@ import { useTx } from "@/hooks/use-tx";
 import { formatUsdc } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-import { ActionButton, AdminCard, KV, PreviewBox, Warn } from "./admin-ui";
+import { ActionButton, AdminCard, Col, KV, PreviewBox, TwoCol, Warn } from "./admin-ui";
 import {
   RISK_FIELD_LABELS,
   configToDraftText,
@@ -93,85 +93,91 @@ export function RiskCard({ asset, roles, chain }: AssetCardProps) {
       allowed={allowed}
       lockedReason="Requires RISK_ADMIN on the RiskEngine."
     >
-      {showPresets && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" size="sm" variant="destructive" disabled={!allowed} onClick={() => presetPd("50")}>
-            Obligor downgrade: PD 50% (demo step 6)
-          </Button>
-          <Button type="button" size="sm" variant="outline" disabled={!allowed} onClick={() => presetPd("2")}>
-            Restore PD 2%
-          </Button>
-          <span className="text-xs text-muted-foreground">Presets fill the form; review, then Apply.</span>
-        </div>
-      )}
+      <TwoCol>
+        <Col>
+          {showPresets && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="button" size="sm" variant="destructive" disabled={!allowed} onClick={() => presetPd("50")}>
+                Obligor downgrade: PD 50% (demo step 6)
+              </Button>
+              <Button type="button" size="sm" variant="outline" disabled={!allowed} onClick={() => presetPd("2")}>
+                Restore PD 2%
+              </Button>
+              <span className="text-[13px] leading-[18px] text-muted-foreground">Presets fill the form; review, then Apply.</span>
+            </div>
+          )}
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        {PERCENT_FIELDS.map((f) => (
-          <RiskInput
-            key={f}
-            field={f}
-            value={text[f]}
-            suffix="%"
-            error={fieldErrors[f]}
-            dirty={edits[f] !== undefined && edits[f] !== configToDraftText(cfg)[f]}
-            disabled={!allowed}
-            onChange={setField}
-          />
-        ))}
-        <RiskInput
-          field="maxPriceAge"
-          value={text.maxPriceAge}
-          suffix="sec"
-          error={fieldErrors.maxPriceAge}
-          dirty={edits.maxPriceAge !== undefined && edits.maxPriceAge !== configToDraftText(cfg).maxPriceAge}
-          disabled={!allowed}
-          onChange={setField}
-        />
-      </div>
-      <p className="text-xs text-muted-foreground">
-        {isCashFlow
-          ? "Cash-flow asset: max price age is unused. Fair value = face × (1 − PD × LGD) / (1 + r × t/365)."
-          : "Commodity: PD, LGD and discount rate are unused; fair value is the pushed spot price."}
-      </p>
-
-      {violations.map((v) => (
-        <Warn key={v} tone="bad">{v}</Warn>
-      ))}
-
-      <PreviewBox>
-        <KV label="Fair value now (on-chain)" value={now !== undefined ? `${formatUsdc(now, 4)}` : "unavailable (stale)"} />
-        {isCashFlow ? (
-          <>
-            <KV
-              label="Fair value after change"
-              value={after !== undefined ? formatUsdc(after, 4) : "—"}
-              tone={deltaBps !== undefined && deltaBps < 0n ? "bad" : deltaBps !== undefined && deltaBps > 0n ? "good" : undefined}
+          <div className="grid gap-3 sm:grid-cols-2">
+            {PERCENT_FIELDS.map((f) => (
+              <RiskInput
+                key={f}
+                field={f}
+                value={text[f]}
+                suffix="%"
+                error={fieldErrors[f]}
+                dirty={edits[f] !== undefined && edits[f] !== configToDraftText(cfg)[f]}
+                disabled={!allowed}
+                onChange={setField}
+              />
+            ))}
+            <RiskInput
+              field="maxPriceAge"
+              value={text.maxPriceAge}
+              suffix="sec"
+              error={fieldErrors.maxPriceAge}
+              dirty={edits.maxPriceAge !== undefined && edits.maxPriceAge !== configToDraftText(cfg).maxPriceAge}
+              disabled={!allowed}
+              onChange={setField}
             />
-            <KV
-              label="Change"
-              value={deltaBps !== undefined ? `${deltaBps > 0n ? "+" : ""}${(Number(deltaBps) / 100).toFixed(2)}%` : "—"}
-            />
-          </>
-        ) : (
-          <KV label="Fair value after change" value="unchanged (spot price)" />
-        )}
-        <p className="pt-1 text-xs text-muted-foreground">
-          Preview uses the same formula as RiskEngine.fairValue at the estimated next-block time.
-        </p>
-      </PreviewBox>
+          </div>
+          <p className="max-w-[70ch] text-[13px] leading-[18px] text-muted-foreground">
+            {isCashFlow
+              ? "Cash-flow asset: max price age is unused. Fair value = face × (1 − PD × LGD) / (1 + r × t/365)."
+              : "Commodity: PD, LGD and discount rate are unused; fair value is the pushed spot price."}
+          </p>
+        </Col>
 
-      {changed && cfg.kind === 0 && draft && after !== undefined && now !== undefined && after < now && (
-        <Warn>Lower fair value shrinks collateral value: open loans may become liquidatable.</Warn>
-      )}
+        <Col>
+          {violations.map((v) => (
+            <Warn key={v} tone="bad">{v}</Warn>
+          ))}
 
-      <div className="flex flex-wrap items-start gap-2">
-        <ActionButton onClick={apply} reason={reason} pending={isPending}>
-          Apply config
-        </ActionButton>
-        <Button type="button" variant="ghost" disabled={!allowed || Object.keys(edits).length === 0} onClick={() => setEdits({})}>
-          Reset form
-        </Button>
-      </div>
+          <PreviewBox>
+            <KV label="Fair value now (on-chain)" value={now !== undefined ? `${formatUsdc(now, 4)}` : "unavailable (stale)"} />
+            {isCashFlow ? (
+              <>
+                <KV
+                  label="Fair value after change"
+                  value={after !== undefined ? formatUsdc(after, 4) : "—"}
+                  tone={deltaBps !== undefined && deltaBps < 0n ? "bad" : deltaBps !== undefined && deltaBps > 0n ? "good" : undefined}
+                />
+                <KV
+                  label="Change"
+                  value={deltaBps !== undefined ? `${deltaBps > 0n ? "+" : ""}${(Number(deltaBps) / 100).toFixed(2)}%` : "—"}
+                />
+              </>
+            ) : (
+              <KV label="Fair value after change" value="unchanged (spot price)" />
+            )}
+            <p className="pt-1 text-[13px] leading-[18px] text-muted-foreground">
+              Preview uses the same formula as RiskEngine.fairValue at the estimated next-block time.
+            </p>
+          </PreviewBox>
+
+          {changed && cfg.kind === 0 && draft && after !== undefined && now !== undefined && after < now && (
+            <Warn>Lower fair value shrinks collateral value: open loans may become liquidatable.</Warn>
+          )}
+
+          <div className="flex flex-wrap items-start gap-2">
+            <ActionButton onClick={apply} reason={reason} pending={isPending}>
+              Apply config
+            </ActionButton>
+            <Button type="button" variant="ghost" className="w-full sm:w-auto" disabled={!allowed || Object.keys(edits).length === 0} onClick={() => setEdits({})}>
+              Reset form
+            </Button>
+          </div>
+        </Col>
+      </TwoCol>
     </AdminCard>
   );
 }
@@ -205,14 +211,14 @@ function RiskInput({
           value={value}
           disabled={disabled}
           aria-invalid={error ? true : undefined}
-          className={cn("pr-10 tabular-nums", dirty && "border-amber-500/60")}
+          className={cn("pr-10 tabular-nums", dirty && "border-caution-border")}
           onChange={(e) => onChange(field, e.target.value)}
         />
         <span className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-xs text-muted-foreground">
           {suffix}
         </span>
       </div>
-      {error && <p className="text-xs text-red-400">{error}</p>}
+      {error && <p className="text-[13px] leading-[18px] text-negative">{error}</p>}
     </div>
   );
 }

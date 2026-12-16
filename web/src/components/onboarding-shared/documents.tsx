@@ -12,17 +12,17 @@ import { shortHash } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const VERIFY_TEXT = {
-  match: { text: "Hash matches on-chain record", cls: "bg-emerald-500/15 text-emerald-400" },
-  mismatch: { text: "MISMATCH", cls: "bg-red-500/15 text-red-400" },
-  missing: { text: "File missing from demo storage", cls: "bg-amber-500/15 text-amber-400" },
-  error: { text: "Could not verify the file", cls: "bg-amber-500/15 text-amber-400" },
+  match: { text: "Hash matches on-chain record", variant: "positive" },
+  mismatch: { text: "MISMATCH", variant: "negative" },
+  missing: { text: "File missing from demo storage", variant: "caution" },
+  error: { text: "Could not verify the file", variant: "caution" },
 } as const;
 
 export function DocumentVerificationBadge({ hash }: { hash: Hex }) {
   const { result, isLoading } = useDocumentVerification(hash);
   if (isLoading || !result) return <Badge variant="outline" className="font-normal">Verifying…</Badge>;
   const v = VERIFY_TEXT[result];
-  return <Badge data-testid="document-verification" className={v.cls}>{v.text}</Badge>;
+  return <Badge data-testid="document-verification" variant={v.variant}>{v.text}</Badge>;
 }
 
 /** Link to the stored document (new tab) + sha256, optionally with the hash verification badge. */
@@ -30,7 +30,7 @@ export function DocumentLink({ hash, showVerify, label = "Document", className }
   if (/^0x0{64}$/i.test(hash)) return <span className={cn("text-muted-foreground", className)}>No document</span>;
   return (
     <span className={cn("inline-flex flex-wrap items-center gap-2", className)}>
-      <a href={documentUrl(hash)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-emerald-400 hover:underline">
+      <a href={documentUrl(hash)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-primary hover:underline">
         <FileText className="size-3.5" aria-hidden />
         {label}
       </a>
@@ -72,25 +72,25 @@ export function DocumentUploadField({
         accept={DOCUMENT_ACCEPT}
         disabled={disabled || isUploading}
         onChange={(e) => void onFile(e.target.files?.[0])}
-        className="block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-1.5 file:text-sm file:text-secondary-foreground"
+        className="block w-full text-sm file:mr-3 file:h-8 file:rounded-lg file:border-0 file:bg-secondary file:px-3 file:text-[13px] file:font-medium file:text-secondary-foreground"
       />
       {isUploading && (
-        <p className="flex items-center gap-1 text-xs text-muted-foreground">
+        <p className="flex items-center gap-1 text-[13px] text-muted-foreground">
           <Upload className="size-3.5 animate-pulse" aria-hidden /> Uploading and hashing…
         </p>
       )}
       {done && (
-        <p className="flex flex-wrap items-center gap-1 text-xs text-emerald-400" data-testid="document-uploaded">
+        <p className="flex flex-wrap items-center gap-1 text-[13px] text-positive" data-testid="document-uploaded">
           <CircleCheck className="size-3.5" aria-hidden /> Uploaded {done.name}: sha256
           <code className="font-mono" title={done.hash}>{shortHash(done.hash, 8)}</code>
         </p>
       )}
       {error && (
-        <p className="flex items-center gap-1 text-xs text-red-400" role="alert">
+        <p className="flex items-center gap-1 text-[13px] text-negative" role="alert">
           <CircleAlert className="size-3.5" aria-hidden /> {error}
         </p>
       )}
-      <p className="text-xs text-muted-foreground">PDF, PNG or JPEG, max 5 MB. {DEMO_STORAGE_NOTICE}</p>
+      <p className="text-[13px] text-muted-foreground">PDF, PNG or JPEG, max 5 MB. {DEMO_STORAGE_NOTICE}</p>
     </div>
   );
 }

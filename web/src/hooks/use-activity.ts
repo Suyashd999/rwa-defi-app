@@ -9,9 +9,8 @@ import type { Deployment } from "@/config/contracts";
 import { ASSET_KEYS, ASSET_LABELS, type AssetKey } from "@/lib/assets";
 import { formatToken, formatUsdc, shortAddr } from "@/lib/format";
 import { useDeployment } from "@/hooks/use-deployment";
+import { getLogsChunked, LOG_CHUNK } from "@/lib/logs";
 
-/** Base Sepolia public RPC rejects eth_getLogs ranges > 10k blocks. */
-const CHUNK = 9_000n;
 const PARALLEL = 4;
 
 export type ActivityKind =
@@ -75,15 +74,6 @@ async function mapLimit<T, R>(items: readonly T[], limit: number, fn: (t: T) => 
   return out;
 }
 
-function ranges(from: bigint, to: bigint): Array<[bigint, bigint]> {
-  const out: Array<[bigint, bigint]> = [];
-  for (let s = from; s <= to; s += CHUNK) {
-    const e = s + CHUNK - 1n;
-    out.push([s, e > to ? to : e]);
-  }
-  return out;
-}
-
 function sources(d: Deployment): Array<{ contract: ActivityContract; address: Address; abi: Abi }> {
   return [
     { contract: "USDC", address: d.MockUSDC, abi: mockUSDCAbi as Abi },
@@ -103,6 +93,28 @@ const WANTED: Record<ActivityContract, readonly string[]> = {
   Marketplace: ["Listed", "Filled", "Cancelled"],
 };
 
+/**
+ * Order raw logs as the former fixed 9,000-block scan produced them: by 9,000-block window from `from`, then by
+ * source order, then as returned. Keeps `buildActivity` input order (and so Transfer attribution) unchanged now that
+ * the fetch is one adaptive multi-address request stream. Pure.
+ */
+export function orderLikeFixedChunks<T extends { srcIndex: number; log: { blockNumber: bigint | null } }>(
+  raw: readonly T[],
+  from: bigint,
+  window: bigint = LOG_CHUNK,
+): T[] {
+  const win = (r: T): bigint => ((r.log.blockNumber ?? from) - from) / window;
+  return raw
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) => {
+      const wa = win(a.r);
+      const wb = win(b.r);
+      if (wa !== wb) return wa < wb ? -1 : 1;
+      return a.r.srcIndex - b.r.srcIndex || a.i - b.i;
+    })
+    .map((x) => x.r);
+}
+
 async function fetchRange(
   client: PublicClient,
   d: Deployment,
@@ -110,16 +122,16 @@ async function fetchRange(
   to: bigint,
 ): Promise<RawLog[]> {
   const srcs = sources(d);
-  const perRange = await mapLimit(ranges(from, to), PARALLEL, async ([s, e]) => {
-    const perSource = await Promise.all(
-      srcs.map(async (src) => {
-        const logs = await client.getLogs({ address: src.address, fromBlock: s, toBlock: e });
-        return logs.map((log) => ({ contract: src.contract, abi: src.abi, log }) as RawLog);
-      }),
-    );
-    return perSource.flat();
-  });
-  return perRange.flat();
+  // One request stream for all five contracts; getLogsChunked adapts to the RPC's block-range limit (Base Sepolia: 200).
+  const logs = await getLogsChunked(client, { address: srcs.map((s) => s.address), fromBlock: from, toBlock: to });
+  const raw: Array<RawLog & { srcIndex: number }> = [];
+  for (const log of logs) {
+    const srcIndex = srcs.findIndex((s) => s.address.toLowerCase() === log.address.toLowerCase());
+    const src = srcs[srcIndex];
+    if (!src) continue; // not one of ours
+    raw.push({ contract: src.contract, abi: src.abi, log, srcIndex });
+  }
+  return orderLikeFixedChunks(raw, from).map(({ contract, abi, log }) => ({ contract, abi, log }));
 }
 
 function parse(raw: RawLog[]): Parsed[] {
@@ -282,7 +294,7 @@ export function buildActivity(parsed: Parsed[], user: Address, d: Deployment): A
 /* ----------------------------------------------------------------- hook */
 
 /**
- * Wallet activity reconstructed from chain logs (no indexer). Scans deployBlock -> head in 9,000-block chunks,
+ * Wallet activity reconstructed from chain logs (no indexer). Scans deployBlock -> head via getLogsChunked (9,000-block chunks, adapting down to the RPC's limit),
  * caches the scanned range per (chain, deployment, wallet) and only fetches new blocks on each refetch (10s).
  */
 export function useActivity(): UseActivity {

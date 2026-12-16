@@ -3,7 +3,6 @@
 import { useAccount } from "wagmi";
 
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { AddressLabel } from "@/components/onboarding-shared";
 import { useDeployment } from "@/hooks/use-deployment";
@@ -15,46 +14,37 @@ export function DemoWalletDirectory() {
   const { address } = useAccount();
   if (chainId !== 31337) return null;
   return (
-    <Card data-testid="demo-wallets">
-      <CardHeader>
-        <CardTitle>Demo wallet directory</CardTitle>
-        <CardDescription>
-          Local anvil accounts 0-5. To act as another participant, switch MetaMask to that account; the Acting-as panel and
-          next actions follow the connected wallet.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Acct</TableHead>
-              <TableHead>Persona</TableHead>
-              <TableHead>Address</TableHead>
-              <TableHead>How to act</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {DEMO_WALLETS.map((w) => {
-              const you = !!address && address.toLowerCase() === w.address.toLowerCase();
-              return (
-                <TableRow key={w.address} data-state={you ? "selected" : undefined}>
-                  <TableCell className="tabular-nums">{w.index}</TableCell>
-                  <TableCell className="whitespace-normal">
-                    {w.persona}
-                    {you && <Badge className="ml-2 bg-emerald-500/15 text-emerald-400">You</Badge>}
-                  </TableCell>
-                  <TableCell>
-                    <AddressLabel address={w.address} showPersona={false} />
-                  </TableCell>
-                  <TableCell className="text-xs whitespace-normal text-muted-foreground">
-                    {you ? "Connected now." : `Switch MetaMask to this account to act as ${w.persona}.`}
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
+    <section data-testid="demo-wallets" aria-labelledby="demo-wallets-title" className="space-y-3">
+      <h2 id="demo-wallets-title" className="sr-only">Demo wallets</h2>
+      <p className="max-w-[70ch] text-[13px] leading-[18px] text-muted-foreground">
+        Local anvil accounts 0-5. Switch MetaMask to an account to act as that participant.
+      </p>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-16 text-right">Acct</TableHead>
+            <TableHead>Persona</TableHead>
+            <TableHead>Address</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {DEMO_WALLETS.map((w) => {
+            const you = !!address && address.toLowerCase() === w.address.toLowerCase();
+            return (
+              <TableRow key={w.address} data-state={you ? "selected" : undefined}>
+                <TableCell className="text-right tabular-nums">{w.index}</TableCell>
+                <TableCell className="font-medium whitespace-normal">
+                  {w.persona}
+                  {you && <Badge variant="positive" className="ml-2">You</Badge>}
+                </TableCell>
+                <TableCell>
+                  <AddressLabel address={w.address} showPersona={false} />
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+    </section>
   );
 }

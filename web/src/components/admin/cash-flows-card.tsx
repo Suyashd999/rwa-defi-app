@@ -9,7 +9,7 @@ import { useApproveAndSend } from "@/hooks/use-tx";
 import { useDeployment } from "@/hooks/use-deployment";
 import { formatToken, formatUsdc } from "@/lib/format";
 
-import { ActionButton, AdminCard, KV, PreviewBox, Warn } from "./admin-ui";
+import { ActionButton, AdminCard, Col, KV, PreviewBox, TwoCol, Warn } from "./admin-ui";
 import { DEMO_DISTRIBUTION_USDC, payoutPerToken } from "./logic";
 import type { AssetCardProps } from "./types";
 
@@ -59,52 +59,58 @@ export function CashFlowsCard({ asset, roles, chain }: AssetCardProps) {
       allowed={allowed}
       lockedReason={`Requires OPERATOR_ROLE on ${asset.symbol}.`}
     >
-      <TokenAmountInput
-        label="Profit to distribute"
-        value={text}
-        onChange={(t, p) => {
-          setText(t);
-          setAmount(p);
-        }}
-        decimals={6}
-        max={chain.usdcBalance}
-        maxLabel="USDC balance"
-        symbol="USDC"
-        disabled={!allowed}
-      />
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={!allowed}
-          onClick={() => {
-            setText("2500");
-            setAmount(DEMO_DISTRIBUTION_USDC);
-          }}
-        >
-          Fill 2,500 USDC (demo step 5)
-        </Button>
-        <span className="text-xs text-muted-foreground">Your USDC: {formatUsdc(chain.usdcBalance)}</span>
-      </div>
-      <PreviewBox>
-        <KV label="Total supply" value={`${formatToken(asset.totalSupply)} ${asset.symbol}`} />
-        <KV
-          label="Payout per token"
-          value={perToken !== undefined ? `${formatUsdc(perToken, 6)} USDC` : "—"}
-          tone={perToken !== undefined ? "good" : undefined}
-        />
-        <KV
-          label="Per 4,000 tokens (demo borrower)"
-          value={perToken !== undefined ? formatUsdc(perToken * 4_000n) : "—"}
-        />
-      </PreviewBox>
-      {amount !== undefined && asset.totalSupply > 0n && perToken === 0n && (
-        <Warn>Amount is too small to move the accumulator; it is carried over, not lost.</Warn>
-      )}
-      <ActionButton onClick={submit} reason={reason} pending={isPending}>
-        Approve &amp; distribute
-      </ActionButton>
+      <TwoCol>
+        <Col>
+          <TokenAmountInput
+            label="Profit to distribute"
+            value={text}
+            onChange={(t, p) => {
+              setText(t);
+              setAmount(p);
+            }}
+            decimals={6}
+            max={chain.usdcBalance}
+            maxLabel="USDC balance"
+            symbol="USDC"
+            disabled={!allowed}
+          />
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={!allowed}
+              onClick={() => {
+                setText("2500");
+                setAmount(DEMO_DISTRIBUTION_USDC);
+              }}
+            >
+              Fill 2,500 USDC (demo step 5)
+            </Button>
+            <span className="text-[13px] leading-[18px] text-muted-foreground">Your USDC: {formatUsdc(chain.usdcBalance)}</span>
+          </div>
+          <ActionButton onClick={submit} reason={reason} pending={isPending}>
+            Approve &amp; distribute
+          </ActionButton>
+        </Col>
+        <Col>
+          <PreviewBox>
+            <KV label="Total supply" value={`${formatToken(asset.totalSupply)} ${asset.symbol}`} />
+            <KV
+              label="Payout per token"
+              value={perToken !== undefined ? `${formatUsdc(perToken, 6)} USDC` : "—"}
+              tone={perToken !== undefined ? "good" : undefined}
+            />
+            <KV
+              label="Per 4,000 tokens (demo borrower)"
+              value={perToken !== undefined ? formatUsdc(perToken * 4_000n) : "—"}
+            />
+          </PreviewBox>
+          {amount !== undefined && asset.totalSupply > 0n && perToken === 0n && (
+            <Warn>Amount is too small to move the accumulator; it is carried over, not lost.</Warn>
+          )}
+        </Col>
+      </TwoCol>
     </AdminCard>
   );
 }
